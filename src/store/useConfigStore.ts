@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { tablePrice } from "../config/pricing";
 import {
   LEG_FINISHES,
   LEG_STYLES,
@@ -254,9 +255,11 @@ export function usePrice() {
   const legStyle = legStyleId ? LEG_STYLES.find((l) => l.id === legStyleId) : undefined;
   const legFinish = legFinishId ? LEG_FINISHES.find((l) => l.id === legFinishId) : undefined;
 
+  // Table price (top + legs) comes from the price list; finishes are surcharges on top of it.
+  const table = tablePrice(topRangeId, size.length, legStyleId);
   const total =
     topRange && topColor && legStyle && legFinish
-      ? shape.basePrice + size.priceModifier + topColor.priceModifier + legStyle.priceModifier + legFinish.priceModifier
+      ? (table ?? shape.basePrice + size.priceModifier + legStyle.priceModifier) + topColor.priceModifier + legFinish.priceModifier
       : null;
 
   return { total, shape, size, topRange, topColor, legStyle, legFinish };

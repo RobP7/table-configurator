@@ -23,7 +23,7 @@ export interface SizeOption {
   shapeId: ShapeId;
   length: number; // cm (diameter for round tops)
   width: number; // cm (equals length for round tops)
-  priceModifier: number; // placeholder — replace with real price list
+  priceModifier: number; // legacy fallback only — table prices come from config/pricing.ts
   // If set, restricts this size to only these TopRangeOption ids (within
   // shapeId) — used once a shape has more than one range with different
   // size spans. Omitted means compatible with every range of that shape.
