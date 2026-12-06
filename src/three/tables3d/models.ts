@@ -145,21 +145,109 @@ function boxBar(a: number[], b: number[], wide: number, thin: number, lo: number
 }
 
 // =====================================================================================
+// LEGS SHARED BETWEEN TABLES — any built leg the catalogue offers for a top can be shown on it
+// =====================================================================================
+// Steel triple-X base (fitted to the Caradoc photos). `topUnder` = height of the underside of the top (cm).
+const txSteel = new THREE.MeshStandardMaterial({ color: 0x4c4640, roughness: 0.5, metalness: 0.3 });
+const txPlate = new THREE.MeshStandardMaterial({ color: 0x2e2c2a, roughness: 0.55, metalness: 0.3 });
+const txBolt = new THREE.MeshStandardMaterial({ color: 0x1b1a19, roughness: 0.5, metalness: 0.7 });
+function buildTripleX(topUnder: number): THREE.Group {
+  const BAR = { w: 11.5, d: 10 }, MOUNT = { u: 19, v: 14, t: 0.8 }, BASEP = { len: 120, wid: 52, t: 1.2 };
+  const BARS = [
+    { top: -58, bot: -1, row: -1 },
+    { top: -10.5, bot: 44.5, row: -1 },
+    { top: 10.5, bot: -44.5, row: 1 },
+    { top: 58, bot: 1, row: 1 },
+  ];
+  const g = new THREE.Group();
+  const zb = BASEP.t + 0.4, zt = topUnder - MOUNT.t;
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(BASEP.len * M, BASEP.t * M, BASEP.wid * M), txPlate);
+  plate.position.y = (0.4 + BASEP.t / 2) * M; plate.castShadow = plate.receiveShadow = true; g.add(plate);
+  BARS.forEach((b) => {
+    const dz = zt - zb, du = b.top - b.bot, len = Math.hypot(dz, du);
+    const wh = BAR.w / (dz / len);
+    const shape = new THREE.Shape();
+    shape.moveTo(b.bot - wh / 2, zb); shape.lineTo(b.bot + wh / 2, zb);
+    shape.lineTo(b.top + wh / 2, zt); shape.lineTo(b.top - wh / 2, zt); shape.closePath();
+    const eg = new THREE.ExtrudeGeometry(shape, { depth: BAR.d, bevelEnabled: true, bevelSize: 0.25, bevelThickness: 0.25, bevelSegments: 2, steps: 1 });
+    eg.scale(M, M, M);
+    const mesh = new THREE.Mesh(eg, txSteel);
+    mesh.position.z = (b.row > 0 ? 0.05 : -BAR.d - 0.05) * M;
+    mesh.castShadow = mesh.receiveShadow = true; g.add(mesh);
+    const mp = new THREE.Mesh(new THREE.BoxGeometry(MOUNT.u * M, MOUNT.t * M, MOUNT.v * M), txSteel);
+    const zc = b.row > 0 ? BAR.d / 2 + 0.05 : -BAR.d / 2 - 0.05;
+    mp.position.set(b.top * M, (zt + MOUNT.t / 2) * M, zc * M); mp.castShadow = true; g.add(mp);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.45 * M, 0.45 * M, 0.3 * M, 14), txBolt);
+      bolt.position.set((b.top + sx * (MOUNT.u / 2 - 1.5)) * M, (zt + MOUNT.t + 0.1) * M, (zc + sz * (MOUNT.v / 2 - 1.5)) * M);
+      g.add(bolt);
+    });
+  });
+  return g;
+}
+
+// Solid oak spider (Light Spider 140 / 180, fitted to the Ragleth photos) with its own wood-leg finish.
+interface OakSpiderKit { mat: THREE.MeshStandardMaterial; setFinish: (id: string | null) => void; dispose: () => void }
+async function loadOakSpider(): Promise<OakSpiderKit> {
+  const tex = await loadTex(`${BASE}/ragleth/leg.jpg`);
+  const mat = wood(tex, 0.88, 0.12);
+  const tint = makeTint();
+  tintable(mat, tint, "oakspider-tint");
+  type RFin = { leg: number[]; lcv: number };
+  return {
+    mat,
+    setFinish(id) {
+      const f = (id && id.startsWith("wood-leg-") && (raglethFinishes.finishes as Record<string, RFin>)["mynd-" + id.slice("wood-leg-".length)]) || null;
+      if (!f) { tint.A.set(1, 1, 1); tint.B.set(0, 0, 0); return; }
+      const P = raglethFinishes.photo, { a, b } = raglethFinishes.light.leg;
+      const k = Math.min(2, Math.max(0.3, f.lcv / P.legRefCv));
+      setTint(tint, f.leg.map((v, i) => Math.max(0.004, (v - b[i]) / a[i])), P.leg, k);
+    },
+    dispose() { tex.dispose(); mat.dispose(); },
+  };
+}
+const OAK_SPIDERS = ["light-spider-oak-140", "light-spider-oak-180"];
+/** The bars are shallow (~28°), so their flat top ends reach well past the nominal length. Pull the leg in
+ *  until the whole top end sits at least 3cm inside the end of the table. */
+function oakSpiderReach(legId: string | null, L: number, topUnder: number): number {
+  const BARW = 16;
+  let r = legId === "light-spider-oak-180" ? 90 : legId === "light-spider-oak-140" ? 70 : L >= 240 ? 90 : 70;
+  const reachOut = (x: number) => x + (BARW / 2) * (Math.hypot(2 * x, topUnder) / topUnder);
+  while (r > 30 && reachOut(r) > L / 2 - 3) r -= 0.5;
+  return r;
+}
+function buildOakSpider(mat: THREE.MeshStandardMaterial, topUnder: number, rx: number): THREE.Group {
+  const BAR = { wide: 16, thin: 6 }, RAIL = { w: 6, t: 1.5, cross: 62 }, rS = 27;
+  const g = new THREE.Group();
+  const hu = topUnder;
+  ([[rx, 0], [-rx, 0], [0, rS], [0, -rS]] as Pt[]).forEach(([fx, fz]) => {
+    const m = new THREE.Mesh(boxBar([-fx, hu, -fz], [fx, 0, fz], BAR.wide, BAR.thin, 0, hu, true), mat);
+    m.castShadow = true; m.receiveShadow = true; g.add(m);
+  });
+  const long = new THREE.Mesh(new THREE.BoxGeometry(2 * rx * M, RAIL.t * M, RAIL.w * M), mat);
+  long.position.set(0, (hu - RAIL.t / 2) * M, 0);
+  const across = new THREE.Mesh(new THREE.BoxGeometry(RAIL.w * M, RAIL.t * M, RAIL.cross * M), mat);
+  across.position.set(0, (hu - RAIL.t / 2) * M, 0);
+  [long, across].forEach((r) => { r.castShadow = true; r.receiveShadow = true; g.add(r); });
+  return g;
+}
+/** A leg another table also offers (triple-X or oak spider), or null when `id` is the table's own leg. */
+function buildSharedLeg(id: string | null, L: number, topUnder: number, kit: OakSpiderKit): THREE.Group | null {
+  if (id === "bold-center-double-x") return buildTripleX(topUnder);
+  if (id && OAK_SPIDERS.includes(id)) return buildOakSpider(kit.mat, topUnder, oakSpiderReach(id, L, topUnder));
+  return null;
+}
+
+// =====================================================================================
 // THE CARADOC — live-edge oak, steel triple-X base
 // =====================================================================================
 export async function createCaradoc(): Promise<TableModel> {
   const D = { width: 100, height: 75, topT: 4, photoL: 260 };
-  const BAR = { w: 11.5, d: 10 };
-  const MOUNT = { u: 19, v: 14, t: 0.8 };
-  const BASEP = { len: 120, wid: 52, t: 1.2 };
-  const tex = await loadTex(`${BASE}/caradoc/top.jpg`);
+  const [tex, spider] = await Promise.all([loadTex(`${BASE}/caradoc/top.jpg`), loadOakSpider()]);
   const woodMat = wood(tex, 0.62, 0.5);
   // Finishes: the top, underside and sides all wear the same real photo grain, recoloured to the finish.
   const woodTint = makeTint();
   tintable(woodMat, woodTint, "caradoc-tint");
-  const steel = new THREE.MeshStandardMaterial({ color: 0x4c4640, roughness: 0.5, metalness: 0.3 });
-  const plateMat = new THREE.MeshStandardMaterial({ color: 0x2e2c2a, roughness: 0.55, metalness: 0.3 });
-  const boltMat = new THREE.MeshStandardMaterial({ color: 0x1b1a19, roughness: 0.5, metalness: 0.7 });
 
   const wave = (arr: number[], u: number) => {
     const half = ((arr.length - 1) * caradocEdges.step) / 2;
@@ -213,51 +301,23 @@ export async function createCaradoc(): Promise<TableModel> {
     return g;
   }
 
-  const BARS = [
-    { top: -58, bot: -1, row: -1 },
-    { top: -10.5, bot: 44.5, row: -1 },
-    { top: 10.5, bot: -44.5, row: 1 },
-    { top: 58, bot: 1, row: 1 },
-  ];
-  function buildBase(): THREE.Group {
-    const g = new THREE.Group();
-    const zb = BASEP.t + 0.4, zt = D.height - D.topT - MOUNT.t;
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(BASEP.len * M, BASEP.t * M, BASEP.wid * M), plateMat);
-    plate.position.y = (0.4 + BASEP.t / 2) * M; plate.castShadow = plate.receiveShadow = true; g.add(plate);
-    BARS.forEach((b) => {
-      const dz = zt - zb, du = b.top - b.bot, len = Math.hypot(dz, du);
-      const wh = BAR.w / (dz / len);
-      const shape = new THREE.Shape();
-      shape.moveTo(b.bot - wh / 2, zb); shape.lineTo(b.bot + wh / 2, zb);
-      shape.lineTo(b.top + wh / 2, zt); shape.lineTo(b.top - wh / 2, zt); shape.closePath();
-      const eg = new THREE.ExtrudeGeometry(shape, { depth: BAR.d, bevelEnabled: true, bevelSize: 0.25, bevelThickness: 0.25, bevelSegments: 2, steps: 1 });
-      eg.scale(M, M, M);
-      const mesh = new THREE.Mesh(eg, steel);
-      mesh.position.z = (b.row > 0 ? 0.05 : -BAR.d - 0.05) * M;
-      mesh.castShadow = mesh.receiveShadow = true; g.add(mesh);
-      const mp = new THREE.Mesh(new THREE.BoxGeometry(MOUNT.u * M, MOUNT.t * M, MOUNT.v * M), steel);
-      const zc = b.row > 0 ? BAR.d / 2 + 0.05 : -BAR.d / 2 - 0.05;
-      mp.position.set(b.top * M, (zt + MOUNT.t / 2) * M, zc * M); mp.castShadow = true; g.add(mp);
-      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
-        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.45 * M, 0.45 * M, 0.3 * M, 14), boltMat);
-        bolt.position.set((b.top + sx * (MOUNT.u / 2 - 1.5)) * M, (zt + MOUNT.t + 0.1) * M, (zc + sz * (MOUNT.v / 2 - 1.5)) * M);
-        g.add(bolt);
-      });
-    });
-    return g;
-  }
-
   const group = new THREE.Group();
-  group.add(buildBase());
-  let top: THREE.Group | null = null;
+  let top: THREE.Group | null = null, leg: THREE.Group | null = null, legId: string | null = "bold-center-double-x", curL = 260;
+  const rebuildLeg = () => {
+    if (leg) { group.remove(leg); disposeGroup(leg); }
+    leg = buildSharedLeg(legId, curL, D.height - D.topT, spider) ?? buildTripleX(D.height - D.topT); group.add(leg);
+  };
+  rebuildLeg();
   return {
     group,
     home: { az: -28, el: 11 },
     setLength(L) {
+      curL = L; rebuildLeg();
       if (top) { group.remove(top); disposeGroup(top); }
       top = buildTop(L); group.add(top);
     },
-    setLeg() { /* the triple-X base is the only Caradoc base photographed so far */ },
+    setLeg(id) { legId = id; rebuildLeg(); },
+    setLegFinish(id) { spider.setFinish(id); },
     setTopFinish(id) {
       const f = (id && (caradocFinishes.finishes as Record<string, { lin: number[]; cv: number }>)[id]) || null;
       if (!f) { woodTint.A.set(1, 1, 1); woodTint.B.set(0, 0, 0); return; }
@@ -266,7 +326,7 @@ export async function createCaradoc(): Promise<TableModel> {
       const { a, b } = caradocFinishes.light;
       setTint(woodTint, f.lin.map((v, i) => Math.max(0.004, (v - b[i]) / a[i])), caradocFinishes.photo.mean, k);
     },
-    dispose() { disposeGroup(group); tex.dispose(); },
+    dispose() { disposeGroup(group); tex.dispose(); spider.dispose(); },
   };
 }
 
@@ -276,7 +336,7 @@ export async function createCaradoc(): Promise<TableModel> {
 export async function createLawley(): Promise<TableModel> {
   const D = { width: 100, height: 75, topT: 3.0 };
   const LEG = { hub: 37.7, cLong: 1.81, cShort: 1.0, w: 4.6, plateL: 22, plateW: 12, plateT: 0.6 };
-  const [tex, edgeTex] = await Promise.all([loadTex(`${BASE}/lawley/top.jpg`, false), loadTex(`${BASE}/lawley/edge.jpg`, false)]);
+  const [tex, edgeTex, spider] = await Promise.all([loadTex(`${BASE}/lawley/top.jpg`, false), loadTex(`${BASE}/lawley/edge.jpg`, false), loadOakSpider()]);
   edgeTex.wrapS = THREE.MirroredRepeatWrapping;
   const topMat = wood(tex, 0.7, 0.4), edgeMat = wood(edgeTex, 0.75, 0.3);
   // Finishes: top, underside and edge keep their own real photo grain, recoloured to the finish.
@@ -340,17 +400,18 @@ export async function createLawley(): Promise<TableModel> {
     return g;
   }
   const group = new THREE.Group();
-  let top: THREE.Group | null = null, leg: THREE.Group | null = null;
+  let top: THREE.Group | null = null, leg: THREE.Group | null = null, legId: string | null = "lawley-star";
   return {
     group,
     home: { az: -30, el: 13 },
     setLength(L) {
       if (leg) { group.remove(leg); disposeGroup(leg); }
-      leg = buildLeg(L); group.add(leg);
+      leg = buildSharedLeg(legId, L, D.height - D.topT, spider) ?? buildLeg(L); group.add(leg);
       if (top) { group.remove(top); disposeGroup(top); }
       top = buildTop(L, D.width); group.add(top);
     },
-    setLeg() { /* the star base is the only Lawley base photographed so far */ },
+    setLeg(id) { legId = id; },
+    setLegFinish(id) { spider.setFinish(id); },
     setTopFinish(id) {
       const f = (id && (lawleyFinishes.finishes as Record<string, { lin: number[]; cv: number }>)[id]) || null;
       if (!f) { [topTint, edgeTint].forEach((t) => { t.A.set(1, 1, 1); t.B.set(0, 0, 0); }); return; }
@@ -362,7 +423,7 @@ export async function createLawley(): Promise<TableModel> {
       // the edge keeps its own darker look relative to the top
       setTint(edgeTint, top.map((v, i) => v * (P.edge[i] / P.top[i])), P.edge, k);
     },
-    dispose() { disposeGroup(group); tex.dispose(); edgeTex.dispose(); },
+    dispose() { disposeGroup(group); tex.dispose(); edgeTex.dispose(); spider.dispose(); },
   };
 }
 
@@ -372,7 +433,7 @@ export async function createLawley(): Promise<TableModel> {
 export async function createWrekin(): Promise<TableModel> {
   const D = { width: 91, height: 75, topT: 5.1 };
   const LEG = { w: 7, plateL: 22, plateW: 12, plateT: 0.6, rS: 28.7, hub: 33.9, rLShort: 51.9, rLLong: 72, rLXL: 92 };
-  const [tex, endTex, longTex] = await Promise.all([loadTex(`${BASE}/wrekin/top.jpg`, false), loadTex(`${BASE}/wrekin/edge_end.jpg`), loadTex(`${BASE}/wrekin/edge_long.jpg`)]);
+  const [tex, endTex, longTex, spider] = await Promise.all([loadTex(`${BASE}/wrekin/top.jpg`, false), loadTex(`${BASE}/wrekin/edge_end.jpg`), loadTex(`${BASE}/wrekin/edge_long.jpg`), loadOakSpider()]);
   const topMat = wood(tex, 0.72, 0.4), endMat = wood(endTex, 0.72, 0.3), longMat = wood(longTex, 0.72, 0.3);
   // Finishes: top, underside and the long/end edges keep their own real photo grain, recoloured to the finish.
   const topTint = makeTint(), longTint = makeTint(), endTint = makeTint();
@@ -443,17 +504,18 @@ export async function createWrekin(): Promise<TableModel> {
     return g;
   }
   const group = new THREE.Group();
-  let top: THREE.Group | null = null, leg: THREE.Group | null = null;
+  let top: THREE.Group | null = null, leg: THREE.Group | null = null, legId: string | null = "wrekin-star";
   return {
     group,
     home: { az: -35, el: 14 },
     setLength(L) {
       if (leg) { group.remove(leg); disposeGroup(leg); }
       if (top) { group.remove(top); disposeGroup(top); }
-      leg = buildLeg(L); group.add(leg);
+      leg = buildSharedLeg(legId, L, D.height - D.topT, spider) ?? buildLeg(L); group.add(leg);
       top = buildTop(L, D.width); group.add(top);
     },
-    setLeg() { /* the star base is the only Wrekin base photographed so far */ },
+    setLeg(id) { legId = id; },
+    setLegFinish(id) { spider.setFinish(id); },
     setTopFinish(id) {
       const f = (id && (wrekinFinishes.finishes as Record<string, { lin: number[]; cv: number }>)[id]) || null;
       if (!f) { [topTint, longTint, endTint].forEach((t) => { t.A.set(1, 1, 1); t.B.set(0, 0, 0); }); return; }
@@ -466,7 +528,7 @@ export async function createWrekin(): Promise<TableModel> {
       setTint(longTint, top.map((v, i) => v * (P.long[i] / P.top[i])), P.long, k);
       setTint(endTint, top.map((v, i) => v * (P.end[i] / P.top[i])), P.end, k);
     },
-    dispose() { disposeGroup(group); tex.dispose(); endTex.dispose(); longTex.dispose(); },
+    dispose() { disposeGroup(group); tex.dispose(); endTex.dispose(); longTex.dispose(); spider.dispose(); },
   };
 }
 
@@ -475,17 +537,14 @@ export async function createWrekin(): Promise<TableModel> {
 // =====================================================================================
 export async function createRagleth(): Promise<TableModel> {
   const D = { width: 90, height: 75, topT: 6.5 };
-  const BAR = { wide: 16, thin: 6 };
-  const RAIL = { w: 6, t: 1.5, cross: 62 };
-  const rS = 27;
-  const [tex, longTex, endTex, legTex] = await Promise.all([
-    loadTex(`${BASE}/ragleth/top.jpg`, false), loadTex(`${BASE}/ragleth/edge_long.jpg`), loadTex(`${BASE}/ragleth/edge_end.jpg`), loadTex(`${BASE}/ragleth/leg.jpg`),
+  const [tex, longTex, endTex, spider] = await Promise.all([
+    loadTex(`${BASE}/ragleth/top.jpg`, false), loadTex(`${BASE}/ragleth/edge_long.jpg`), loadTex(`${BASE}/ragleth/edge_end.jpg`), loadOakSpider(),
   ]);
-  const topMat = wood(tex, 0.85, 0.25), longMat = wood(longTex, 0.85, 0.2), endMat = wood(endTex, 0.85, 0.2), legMat = wood(legTex, 0.88, 0.12);
-  // Finishes: the top (with underside and edges) and the wooden leg are recoloured separately, each keeping its own real photo grain.
-  const topTint = makeTint(), longTint = makeTint(), endTint = makeTint(), legTint = makeTint();
-  tintable(topMat, topTint, "ragleth-tint"); tintable(longMat, longTint, "ragleth-tint"); tintable(endMat, endTint, "ragleth-tint"); tintable(legMat, legTint, "ragleth-tint");
-  type RFin = { top: number[]; tcv: number; leg: number[]; lcv: number };
+  const topMat = wood(tex, 0.85, 0.25), longMat = wood(longTex, 0.85, 0.2), endMat = wood(endTex, 0.85, 0.2);
+  // Finishes: the top (with underside and edges) is recoloured here; the wooden leg has its own finish (see loadOakSpider). Both keep their real photo grain.
+  const topTint = makeTint(), longTint = makeTint(), endTint = makeTint();
+  tintable(topMat, topTint, "ragleth-tint"); tintable(longMat, longTint, "ragleth-tint"); tintable(endMat, endTint, "ragleth-tint");
+  type RFin = { top: number[]; tcv: number };
   const rFin = (id: string | null, prefix: string) => (id && id.startsWith(prefix) && (raglethFinishes.finishes as Record<string, RFin>)["mynd-" + id.slice(prefix.length)]) || null;
   const smooth = (a: number[]) => a.map((_, i) => (a[Math.max(0, i - 2)] + a[Math.max(0, i - 1)] + a[i] + a[Math.min(a.length - 1, i + 1)] + a[Math.min(a.length - 1, i + 2)]) / 5);
   const edges = { step: raglethEdgesRaw.step, left: smooth(raglethEdgesRaw.left), right: smooth(raglethEdgesRaw.right) };
@@ -539,33 +598,14 @@ export async function createRagleth(): Promise<TableModel> {
     g.position.y = (D.height - T) * M;
     return g;
   }
-  function buildLeg(rx: number): THREE.Group {
-    const g = new THREE.Group();
-    const hu = D.height - D.topT;
-    ([[rx, 0], [-rx, 0], [0, rS], [0, -rS]] as Pt[]).forEach(([fx, fz]) => {
-      const m = new THREE.Mesh(boxBar([-fx, hu, -fz], [fx, 0, fz], BAR.wide, BAR.thin, 0, hu, true), legMat);
-      m.castShadow = true; m.receiveShadow = true; g.add(m);
-    });
-    const long = new THREE.Mesh(new THREE.BoxGeometry(2 * rx * M, RAIL.t * M, RAIL.w * M), legMat);
-    long.position.set(0, (hu - RAIL.t / 2) * M, 0);
-    const across = new THREE.Mesh(new THREE.BoxGeometry(RAIL.w * M, RAIL.t * M, RAIL.cross * M), legMat);
-    across.position.set(0, (hu - RAIL.t / 2) * M, 0);
-    [long, across].forEach((r) => { r.castShadow = true; r.receiveShadow = true; g.add(r); });
-    return g;
-  }
   const group = new THREE.Group();
   let top: THREE.Group | null = null, leg: THREE.Group | null = null;
   let curL = 200, legId: string | null = null;
-  // The bars are shallow (~28°), so their flat top ends reach well past the nominal length. Pull the leg in
-  // until the whole top end sits at least 3cm inside the end of the table.
-  const reach = () => {
-    const hu = D.height - D.topT;
-    let r = legId === "light-spider-oak-180" ? 90 : legId === "light-spider-oak-140" ? 70 : curL >= 240 ? 90 : 70;
-    const reachOut = (x: number) => x + (BAR.wide / 2) * (Math.hypot(2 * x, hu) / hu);
-    while (r > 30 && reachOut(r) > curL / 2 - 3) r -= 0.5;
-    return r;
+  const rebuildLeg = () => {
+    if (leg) { group.remove(leg); disposeGroup(leg); }
+    leg = buildSharedLeg(legId, curL, D.height - D.topT, spider) ?? buildOakSpider(spider.mat, D.height - D.topT, oakSpiderReach(legId, curL, D.height - D.topT));
+    group.add(leg);
   };
-  const rebuildLeg = () => { if (leg) { group.remove(leg); disposeGroup(leg); } leg = buildLeg(reach()); group.add(leg); };
   return {
     group,
     home: { az: -30, el: 13 },
@@ -586,14 +626,8 @@ export async function createRagleth(): Promise<TableModel> {
       setTint(longTint, top.map((v, i) => v * (P.long[i] / P.top[i])), P.long, k);
       setTint(endTint, top.map((v, i) => v * (P.end[i] / P.top[i])), P.end, k);
     },
-    setLegFinish(id) {
-      const f = rFin(id, "wood-leg-");
-      if (!f) { legTint.A.set(1, 1, 1); legTint.B.set(0, 0, 0); return; }
-      const P = raglethFinishes.photo, { a, b } = raglethFinishes.light.leg;
-      const k = Math.min(2, Math.max(0.3, f.lcv / P.legRefCv));
-      setTint(legTint, f.leg.map((v, i) => Math.max(0.004, (v - b[i]) / a[i])), P.leg, k);
-    },
-    dispose() { disposeGroup(group); tex.dispose(); longTex.dispose(); endTex.dispose(); legTex.dispose(); },
+    setLegFinish(id) { spider.setFinish(id); },
+    dispose() { disposeGroup(group); tex.dispose(); longTex.dispose(); endTex.dispose(); spider.dispose(); },
   };
 }
 
@@ -694,8 +728,8 @@ export async function createHaughmond(): Promise<TableModel> {
     [47, 25], [50, 22.4], [53, 22.8], [56, 26], [58.8, 29.7], [61.4, 30.5]];
   const legRows = haughmondLegRows as number[][];
 
-  const [tex, longTex, endTex, legTex, closeTex, footTex] = await Promise.all([
-    loadTex(`${BASE}/haughmond/top.jpg`, false), loadTex(`${BASE}/haughmond/edge_long.jpg`, false), loadTex(`${BASE}/haughmond/edge_end.jpg`, false),
+  const [spider, tex, longTex, endTex, legTex, closeTex, footTex] = await Promise.all([
+    loadOakSpider(), loadTex(`${BASE}/haughmond/top.jpg`, false), loadTex(`${BASE}/haughmond/edge_long.jpg`, false), loadTex(`${BASE}/haughmond/edge_end.jpg`, false),
     loadTex(`${BASE}/haughmond/leg.jpg`, false), loadTex(`${BASE}/haughmond/legclose.jpg`, false), loadTex(`${BASE}/haughmond/foot.jpg`, false),
   ]);
   [tex, longTex, endTex, legTex].forEach((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
@@ -829,7 +863,7 @@ export async function createHaughmond(): Promise<TableModel> {
   }
 
   const group = new THREE.Group();
-  let top: THREE.Mesh | null = null, legs: THREE.Group | null = null;
+  let top: THREE.Mesh | null = null, legs: THREE.Group | null = null, legId: string | null = "haughmond-trestle";
   return {
     group,
     home: { az: -35, el: 14 },
@@ -837,9 +871,9 @@ export async function createHaughmond(): Promise<TableModel> {
       if (top) { group.remove(top); top.geometry.dispose(); }
       if (legs) { group.remove(legs); disposeGroup(legs); }
       top = buildTop(L); group.add(top);
-      legs = buildLegs(L); group.add(legs);
+      legs = buildSharedLeg(legId, L, D.height - D.topT, spider) ?? buildLegs(L); group.add(legs);
     },
-    setLeg() {},
+    setLeg(id) { legId = id; },
     setTopFinish(id) {
       const f = hFin(id, "mynd-");
       if (!f) { resetTop(); return; }
@@ -850,6 +884,7 @@ export async function createHaughmond(): Promise<TableModel> {
       setTint(endTint, top.map((v, i) => v * (P.edge_end[i] / P.top[i])), P.edge_end, k);
     },
     setLegFinish(id) {
+      spider.setFinish(id);
       const f = hFin(id, "wood-leg-");
       if (!f) { [colTint, footTint, bearerTint].forEach((t) => { t.A.set(1, 1, 1); t.B.set(0, 0, 0); t.mono.value = 0; }); return; }
       const P = haughmondFinishes.photo, L = haughmondFinishes.light;
@@ -862,6 +897,7 @@ export async function createHaughmond(): Promise<TableModel> {
     },
     dispose() {
       disposeGroup(group);
+      spider.dispose();
       [tex, longTex, endTex, legTex, closeTex, footTex].forEach((t) => t.dispose());
       [topMat, longMat, endMat, legMat, colMat, footMat].forEach((m) => m.dispose());
     },
@@ -879,9 +915,9 @@ export const MODEL_FACTORIES: Record<string, (env: THREE.Texture | null) => Prom
 /** Catalogue leg ids each 3D model can show (any other leg keeps the default base and shows a note). */
 export const MODEL_LEGS: Record<string, string[]> = {
   "the-mynd": ["mynd-pedestal"],
-  "the-caradoc": ["bold-center-double-x"],
-  "the-lawley": ["lawley-star"],
-  "the-wrekin": ["wrekin-star"],
-  "the-ragleth": ["light-spider-oak-140", "light-spider-oak-180"],
-  "the-haughmond": ["haughmond-trestle"],
+  "the-caradoc": ["bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180"],
+  "the-lawley": ["lawley-star", "light-spider-oak-140", "light-spider-oak-180"],
+  "the-wrekin": ["wrekin-star", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180"],
+  "the-ragleth": ["light-spider-oak-140", "light-spider-oak-180", "bold-center-double-x"],
+  "the-haughmond": ["haughmond-trestle", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180"],
 };
