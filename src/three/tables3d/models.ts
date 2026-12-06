@@ -5,6 +5,7 @@ import raglethEdgesRaw from "./raglethEdges.json";
 import myndProfile from "./myndProfile.json";
 import myndFinishes from "./myndFinishes.json";
 import caradocFinishes from "./caradocFinishes.json";
+import wrekinFinishes from "./wrekinFinishes.json";
 import haughmondLegRows from "./haughmondLegRows.json";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
@@ -352,6 +353,9 @@ export async function createWrekin(): Promise<TableModel> {
   const LEG = { w: 7, plateL: 22, plateW: 12, plateT: 0.6, rS: 28.7, hub: 33.9, rLShort: 51.9, rLLong: 72, rLXL: 92 };
   const [tex, endTex, longTex] = await Promise.all([loadTex(`${BASE}/wrekin/top.jpg`, false), loadTex(`${BASE}/wrekin/edge_end.jpg`), loadTex(`${BASE}/wrekin/edge_long.jpg`)]);
   const topMat = wood(tex, 0.72, 0.4), endMat = wood(endTex, 0.72, 0.3), longMat = wood(longTex, 0.72, 0.3);
+  // Finishes: top, underside and the long/end edges keep their own real photo grain, recoloured to the finish.
+  const topTint = makeTint(), longTint = makeTint(), endTint = makeTint();
+  tintable(topMat, topTint, "wrekin-tint"); tintable(longMat, longTint, "wrekin-tint"); tintable(endMat, endTint, "wrekin-tint");
   const profile = (T: number): Pt[] => [[0.22, 0], [0, 0.22], [0, T - 0.5], [0.08, T - 0.2], [0.32, T]];
   function sideStrip(x0: number, z0: number, x1: number, z1: number, nx: number, nz: number, prof: Pt[], mat: THREE.Material, len: number): THREE.Mesh {
     const dx = x1 - x0, dz = z1 - z0, el = Math.hypot(dx, dz), tx = dx / el, tz = dz / el;
@@ -429,6 +433,18 @@ export async function createWrekin(): Promise<TableModel> {
       top = buildTop(L, D.width); group.add(top);
     },
     setLeg() { /* the star base is the only Wrekin base photographed so far */ },
+    setTopFinish(id) {
+      const f = (id && (wrekinFinishes.finishes as Record<string, { lin: number[]; cv: number }>)[id]) || null;
+      if (!f) { [topTint, longTint, endTint].forEach((t) => { t.A.set(1, 1, 1); t.B.set(0, 0, 0); }); return; }
+      const P = wrekinFinishes.photo, { a, b } = wrekinFinishes.light;
+      const k = Math.min(2, Math.max(0.3, f.cv / P.refCv));
+      // undo the scene lighting's brightening/wash (measured across all 40 finishes) so the render reads as the real finish
+      const top = f.lin.map((v, i) => Math.max(0.004, (v - b[i]) / a[i]));
+      setTint(topTint, top, P.top, k);
+      // the edges keep their own darker, end-grain look relative to the top
+      setTint(longTint, top.map((v, i) => v * (P.long[i] / P.top[i])), P.long, k);
+      setTint(endTint, top.map((v, i) => v * (P.end[i] / P.top[i])), P.end, k);
+    },
     dispose() { disposeGroup(group); tex.dispose(); endTex.dispose(); longTex.dispose(); },
   };
 }
