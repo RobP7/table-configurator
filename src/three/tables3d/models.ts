@@ -3,6 +3,8 @@ import caradocEdges from "./caradocEdges.json";
 import lawleyOutline from "./lawleyOutline.json";
 import raglethEdgesRaw from "./raglethEdges.json";
 import myndProfile from "./myndProfile.json";
+import myndFinishes from "./myndFinishes.json";
+import caradocFinishes from "./caradocFinishes.json";
 import haughmondLegRows from "./haughmondLegRows.json";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
@@ -17,6 +19,8 @@ export interface TableModel {
   setLeg: (legId: string | null) => void;
   /** Apply a leg finish (catalogue leg-finish id) where the model supports it. */
   setLegFinish?: (finishId: string | null) => void;
+  /** Apply a top finish (catalogue top-colour id) where the model supports it. */
+  setTopFinish?: (finishId: string | null) => void;
   home: { az: number; el: number };
   /** Camera distance (m) that frames the table at this length; the viewer's default is used when absent. */
   dist?: (lengthCm: number) => number;
@@ -41,6 +45,27 @@ function disposeGroup(g: THREE.Object3D) {
     const m = o as THREE.Mesh;
     if (m.geometry) m.geometry.dispose();
   });
+}
+
+
+/** A photo texture re-coloured in the shader: out = A * photo + B (linear), so the photo's real grain is kept
+ *  while its average colour and grain strength are moved to a finish's. */
+interface Tint { A: THREE.Vector3; B: THREE.Vector3 }
+function makeTint(): Tint { return { A: new THREE.Vector3(1, 1, 1), B: new THREE.Vector3(0, 0, 0) }; }
+function tintable(mat: THREE.MeshBasicMaterial | THREE.MeshStandardMaterial, tint: Tint, key: string) {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTintA = { value: tint.A };
+    shader.uniforms.uTintB = { value: tint.B };
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", "uniform vec3 uTintA;\nuniform vec3 uTintB;\nvoid main() {")
+      .replace("#include <map_fragment>", "vec4 sampledDiffuseColor = texture2D( map, vMapUv );\n\tdiffuseColor.rgb = uTintA * sampledDiffuseColor.rgb + uTintB;");
+  };
+  mat.customProgramCacheKey = () => key;
+}
+/** Set a tint so the photo (average `photoMean`) averages `target`, with its grain scaled by `k`. */
+function setTint(tint: Tint, target: number[], photoMean: number[], k: number) {
+  tint.A.set(...(target.map((t, i) => (k * t) / photoMean[i]) as [number, number, number]));
+  tint.B.set(...(target.map((t) => t * (1 - k)) as [number, number, number]));
 }
 
 // ---- helpers shared by the models ----
@@ -121,6 +146,9 @@ export async function createCaradoc(): Promise<TableModel> {
   const BASEP = { len: 120, wid: 52, t: 1.2 };
   const tex = await loadTex(`${BASE}/caradoc/top.jpg`);
   const woodMat = wood(tex, 0.62, 0.5);
+  // Finishes: the top, underside and sides all wear the same real photo grain, recoloured to the finish.
+  const woodTint = makeTint();
+  tintable(woodMat, woodTint, "caradoc-tint");
   const steel = new THREE.MeshStandardMaterial({ color: 0x4c4640, roughness: 0.5, metalness: 0.3 });
   const plateMat = new THREE.MeshStandardMaterial({ color: 0x2e2c2a, roughness: 0.55, metalness: 0.3 });
   const boltMat = new THREE.MeshStandardMaterial({ color: 0x1b1a19, roughness: 0.5, metalness: 0.7 });
@@ -222,6 +250,14 @@ export async function createCaradoc(): Promise<TableModel> {
       top = buildTop(L); group.add(top);
     },
     setLeg() { /* the triple-X base is the only Caradoc base photographed so far */ },
+    setTopFinish(id) {
+      const f = (id && (caradocFinishes.finishes as Record<string, { lin: number[]; cv: number }>)[id]) || null;
+      if (!f) { woodTint.A.set(1, 1, 1); woodTint.B.set(0, 0, 0); return; }
+      const k = Math.min(2, Math.max(0.3, f.cv / caradocFinishes.photo.refCv));
+      // undo the scene lighting's brightening/wash (measured across all 40 finishes) so the render reads as the real finish
+      const { a, b } = caradocFinishes.light;
+      setTint(woodTint, f.lin.map((v, i) => Math.max(0.004, (v - b[i]) / a[i])), caradocFinishes.photo.mean, k);
+    },
     dispose() { disposeGroup(group); tex.dispose(); },
   };
 }
@@ -529,6 +565,12 @@ export async function createMynd(env: THREE.Texture | null): Promise<TableModel>
   const underMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, metalness: 0 });
   if (env) { underMat.envMap = env; underMat.envMapIntensity = 0.2; }
   const edgeMat = new THREE.MeshBasicMaterial({ map: edgeTex });
+  // Finishes: the top, underside and edge keep their own real photo grain, recoloured to the finish's swatch.
+  const topTint = makeTint(), edgeTint = makeTint();
+  tintable(topMat, topTint, "mynd-tint");
+  tintable(underMat, topTint, "mynd-tint");
+  tintable(edgeMat, edgeTint, "mynd-tint");
+  const PH = myndFinishes.photo;
 
   // soft contact shadow under the pedestal
   const c2 = document.createElement("canvas");
@@ -559,6 +601,14 @@ export async function createMynd(env: THREE.Texture | null): Promise<TableModel>
       group.add(top);
     },
     setLeg() {},
+    setTopFinish(id) {
+      const f = (id && (myndFinishes.finishes as Record<string, { lin: number[]; cv: number }>)[id]) || null;
+      if (!f) { topTint.A.set(1, 1, 1); topTint.B.set(0, 0, 0); edgeTint.A.set(1, 1, 1); edgeTint.B.set(0, 0, 0); return; }
+      const k = Math.min(2, Math.max(0.3, f.cv / PH.topCv));
+      setTint(topTint, f.lin, PH.top, k);
+      // the edge keeps its own darker, end-grain look relative to the top
+      setTint(edgeTint, f.lin.map((v, i) => v * (PH.edge[i] / PH.top[i])), PH.edge, k);
+    },
     setLegFinish(id) {
       // The Tulip comes in black and white powder-coat
       if (id === "steel-white") { pedMat.color.set(WHITE.color); pedMat.roughness = WHITE.rough; if (env) pedMat.envMapIntensity = WHITE.env; }
