@@ -15,6 +15,8 @@ export interface TableModel {
   setLength: (lengthCm: number) => void;
   /** Choose the leg (catalogue leg id). Unknown ids keep the range's default leg. */
   setLeg: (legId: string | null) => void;
+  /** Apply a leg finish (catalogue leg-finish id) where the model supports it. */
+  setLegFinish?: (finishId: string | null) => void;
   home: { az: number; el: number };
   /** Camera distance (m) that frames the table at this length; the viewer's default is used when absent. */
   dist?: (lengthCm: number) => number;
@@ -504,6 +506,7 @@ export async function createRagleth(): Promise<TableModel> {
 // THE MYND — round oak top on a black Tulip pedestal
 // =====================================================================================
 export async function createMynd(env: THREE.Texture | null): Promise<TableModel> {
+  const WHITE = { color: 0xdcd9d4, rough: 0.5, env: 0.15 };
   const TABLE_H = 0.75, TOP_T = 0.037;
   const [tex, edgeTex] = await Promise.all([loadTex(`${BASE}/mynd/top.jpg`, false), loadTex(`${BASE}/mynd/edge.jpg`, false)]);
   edgeTex.wrapS = THREE.RepeatWrapping;
@@ -556,6 +559,11 @@ export async function createMynd(env: THREE.Texture | null): Promise<TableModel>
       group.add(top);
     },
     setLeg() {},
+    setLegFinish(id) {
+      // The Tulip comes in black and white powder-coat
+      if (id === "steel-white") { pedMat.color.set(WHITE.color); pedMat.roughness = WHITE.rough; if (env) pedMat.envMapIntensity = WHITE.env; }
+      else { pedMat.color.set(0x070707); pedMat.roughness = 0.5; if (env) pedMat.envMapIntensity = 0.1; }
+    },
     dispose() {
       disposeGroup(group);
       tex.dispose(); edgeTex.dispose(); blobTex.dispose();

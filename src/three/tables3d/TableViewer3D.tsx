@@ -11,6 +11,8 @@ interface Props {
   lengthCm: number;
   /** Selected catalogue leg id (the model shows the matching leg when it has one). */
   legId: string | null;
+  /** Selected leg finish id (applied when the model supports it, e.g. the Mynd's white pedestal). */
+  legFinishId?: string | null;
   /** Shown over the viewer, e.g. when the selected leg has no 3D model yet. */
   note?: string;
 }
@@ -23,13 +25,13 @@ const PRESETS: { label: string; az: number | null; el: number; dist: number; und
   { label: "Underside", az: -30, el: -16, dist: 0.65, under: true },
 ];
 
-export function TableViewer3D({ rangeId, lengthCm, legId, note }: Props) {
+export function TableViewer3D({ rangeId, lengthCm, legId, legFinishId = null, note }: Props) {
   const host = useRef<HTMLDivElement>(null);
-  const api = useRef<{ setLength: (l: number) => void; setLeg: (id: string | null) => void; preset: (i: number) => void } | null>(null);
+  const api = useRef<{ setLength: (l: number) => void; setLeg: (id: string | null) => void; setLegFinish: (id: string | null) => void; preset: (i: number) => void } | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const latest = useRef({ lengthCm, legId });
-  latest.current = { lengthCm, legId };
+  const latest = useRef({ lengthCm, legId, legFinishId });
+  latest.current = { lengthCm, legId, legFinishId };
 
   // Build the scene once per range.
   useEffect(() => {
@@ -115,6 +117,7 @@ export function TableViewer3D({ rangeId, lengthCm, legId, note }: Props) {
         modelDist = m.dist;
         scene.add(m.group);
         m.setLeg(latest.current.legId);
+        m.setLegFinish?.(latest.current.legFinishId);
         m.setLength(latest.current.lengthCm);
         lastL = latest.current.lengthCm;
         dist = baseDist(lastL);
@@ -131,6 +134,7 @@ export function TableViewer3D({ rangeId, lengthCm, legId, note }: Props) {
             m.setLength(l);
           },
           setLeg: (id) => { m.setLeg(id); m.setLength(lastL); },
+          setLegFinish: (id) => m.setLegFinish?.(id),
           preset: (i) => {
             const p = PRESETS[i];
             setView(p.az ?? m.home.az, p.el, baseDist(latest.current.lengthCm) * p.dist, p.under);
@@ -158,6 +162,7 @@ export function TableViewer3D({ rangeId, lengthCm, legId, note }: Props) {
   // Length / leg changes update the model in place (camera stays where the customer left it).
   useEffect(() => { api.current?.setLength(lengthCm); }, [lengthCm, ready]);
   useEffect(() => { api.current?.setLeg(legId); }, [legId, ready]);
+  useEffect(() => { api.current?.setLegFinish(legFinishId); }, [legFinishId, ready]);
 
   return (
     <div className="viewer3d">
