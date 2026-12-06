@@ -8,6 +8,7 @@ import caradocFinishes from "./caradocFinishes.json";
 import wrekinFinishes from "./wrekinFinishes.json";
 import lawleyFinishes from "./lawleyFinishes.json";
 import raglethFinishes from "./raglethFinishes.json";
+import haughmondFinishes from "./haughmondFinishes.json";
 import haughmondLegRows from "./haughmondLegRows.json";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
@@ -53,15 +54,19 @@ function disposeGroup(g: THREE.Object3D) {
 
 /** A photo texture re-coloured in the shader: out = A * photo + B (linear), so the photo's real grain is kept
  *  while its average colour and grain strength are moved to a finish's. */
-interface Tint { A: THREE.Vector3; B: THREE.Vector3 }
-function makeTint(): Tint { return { A: new THREE.Vector3(1, 1, 1), B: new THREE.Vector3(0, 0, 0) }; }
+/** `mono` = 1 tints from the photo's brightness only (its own colour cast is dropped), 0 keeps its colour variation. */
+interface Tint { A: THREE.Vector3; B: THREE.Vector3; mono: { value: number } }
+function makeTint(): Tint { return { A: new THREE.Vector3(1, 1, 1), B: new THREE.Vector3(0, 0, 0), mono: { value: 0 } }; }
 function tintable(mat: THREE.MeshBasicMaterial | THREE.MeshStandardMaterial, tint: Tint, key: string) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTintA = { value: tint.A };
     shader.uniforms.uTintB = { value: tint.B };
+    shader.uniforms.uTintMono = tint.mono;
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", "uniform vec3 uTintA;\nuniform vec3 uTintB;\nvoid main() {")
-      .replace("#include <map_fragment>", "vec4 sampledDiffuseColor = texture2D( map, vMapUv );\n\tdiffuseColor.rgb = uTintA * sampledDiffuseColor.rgb + uTintB;");
+      .replace("void main() {", "uniform vec3 uTintA;\nuniform vec3 uTintB;\nuniform float uTintMono;\nvoid main() {")
+      .replace("#include <map_fragment>", "vec4 sampledDiffuseColor = texture2D( map, vMapUv );\n\tsampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, vec3(dot(sampledDiffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), uTintMono);\n\tdiffuseColor.rgb = uTintA * sampledDiffuseColor.rgb + uTintB;")
+      // a glow map (the Haughmond foot) is re-coloured the same way so it doesn't keep the old finish
+      .replace("#include <emissivemap_fragment>", "#ifdef USE_EMISSIVEMAP\n\tvec4 emissiveColor = texture2D( emissiveMap, vEmissiveMapUv );\n\temissiveColor.rgb = mix(emissiveColor.rgb, vec3(dot(emissiveColor.rgb, vec3(0.2126, 0.7152, 0.0722))), uTintMono);\n\ttotalEmissiveRadiance *= uTintA * emissiveColor.rgb + uTintB;\n\t#endif");
   };
   mat.customProgramCacheKey = () => key;
 }
@@ -697,11 +702,19 @@ export async function createHaughmond(): Promise<TableModel> {
   footTex.wrapS = footTex.wrapT = THREE.MirroredRepeatWrapping;
   const mk = (map: THREE.Texture, rough = 0.85) => wood(map, rough, 0.2);
   const topMat = mk(tex), longMat = mk(longTex), endMat = mk(endTex), legMat = mk(legTex, 0.8);
-  [topMat, longMat, endMat].forEach((m) => m.color.setScalar(0.88)); // match the photo's slightly deeper brown
   // the column wears the close-up photo of the leg, warped onto its profile so the edges line up exactly
   const colMat = new THREE.MeshBasicMaterial({ map: closeTex, side: THREE.DoubleSide });
   const footMat = mk(footTex, 0.8);
   footMat.emissive = new THREE.Color(0xffffff); footMat.emissiveMap = footTex; footMat.emissiveIntensity = 0.25;
+  // Finishes: top, underside and edges are one finish; the trestle (column, foot, bearer) is another. Each keeps its own real photo grain.
+  const topTint = makeTint(), longTint = makeTint(), endTint = makeTint(), colTint = makeTint(), footTint = makeTint(), bearerTint = makeTint();
+  tintable(topMat, topTint, "haughmond-tint"); tintable(longMat, longTint, "haughmond-tint"); tintable(endMat, endTint, "haughmond-tint");
+  tintable(colMat, colTint, "haughmond-tint"); tintable(footMat, footTint, "haughmond-tint"); tintable(legMat, bearerTint, "haughmond-tint");
+  const resetTop = () => { [topTint, longTint, endTint].forEach((t) => { t.A.set(0.88, 0.88, 0.88); t.B.set(0, 0, 0); }); };
+  resetTop();
+  type HFin = { top: number[]; tcv: number; leg: number[]; lcv: number; foot: number[] };
+  const hFin = (id: string | null, prefix: string) => (id && id.startsWith(prefix) && (haughmondFinishes.finishes as Record<string, HFin>)["mynd-" + id.slice(prefix.length)]) || null;
+  const unlight = (v: number[], { a, b }: { a: number[]; b: number[] }) => v.map((x, i) => Math.max(0.004, (x - b[i]) / a[i]));
 
   function buildTop(L: number): THREE.Mesh {
     const T = D.topT, W = D.width;
@@ -827,6 +840,26 @@ export async function createHaughmond(): Promise<TableModel> {
       legs = buildLegs(L); group.add(legs);
     },
     setLeg() {},
+    setTopFinish(id) {
+      const f = hFin(id, "mynd-");
+      if (!f) { resetTop(); return; }
+      const P = haughmondFinishes.photo, top = unlight(f.top, haughmondFinishes.light.top);
+      const k = Math.min(2, Math.max(0.3, f.tcv / haughmondFinishes.refCv.top));
+      setTint(topTint, top, P.top, k);
+      setTint(longTint, top.map((v, i) => v * (P.edge_long[i] / P.top[i])), P.edge_long, k);
+      setTint(endTint, top.map((v, i) => v * (P.edge_end[i] / P.top[i])), P.edge_end, k);
+    },
+    setLegFinish(id) {
+      const f = hFin(id, "wood-leg-");
+      if (!f) { [colTint, footTint, bearerTint].forEach((t) => { t.A.set(1, 1, 1); t.B.set(0, 0, 0); t.mono.value = 0; }); return; }
+      const P = haughmondFinishes.photo, L = haughmondFinishes.light;
+      const lum = (m: number[]) => { const y = m[0] * 0.2126 + m[1] * 0.7152 + m[2] * 0.0722; return [y, y, y]; };
+      [colTint, footTint, bearerTint].forEach((t) => { t.mono.value = 1; });
+      const k = Math.min(2, Math.max(0.3, f.tcv / haughmondFinishes.refCv.top)); // the sheet's leg tiles are too small/shiny to give a clean contrast reading, so the legs follow the top's
+      setTint(colTint, unlight(f.leg, L.col), lum(P.col), k);
+      setTint(footTint, unlight(f.foot, L.foot), lum(P.foot), k);
+      setTint(bearerTint, unlight(f.leg, L.foot), lum(P.leg), k);
+    },
     dispose() {
       disposeGroup(group);
       [tex, longTex, endTex, legTex, closeTex, footTex].forEach((t) => t.dispose());
