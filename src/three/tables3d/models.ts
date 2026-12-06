@@ -7,6 +7,7 @@ import myndFinishes from "./myndFinishes.json";
 import caradocFinishes from "./caradocFinishes.json";
 import wrekinFinishes from "./wrekinFinishes.json";
 import lawleyFinishes from "./lawleyFinishes.json";
+import raglethFinishes from "./raglethFinishes.json";
 import haughmondLegRows from "./haughmondLegRows.json";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
@@ -476,6 +477,11 @@ export async function createRagleth(): Promise<TableModel> {
     loadTex(`${BASE}/ragleth/top.jpg`, false), loadTex(`${BASE}/ragleth/edge_long.jpg`), loadTex(`${BASE}/ragleth/edge_end.jpg`), loadTex(`${BASE}/ragleth/leg.jpg`),
   ]);
   const topMat = wood(tex, 0.85, 0.25), longMat = wood(longTex, 0.85, 0.2), endMat = wood(endTex, 0.85, 0.2), legMat = wood(legTex, 0.88, 0.12);
+  // Finishes: the top (with underside and edges) and the wooden leg are recoloured separately, each keeping its own real photo grain.
+  const topTint = makeTint(), longTint = makeTint(), endTint = makeTint(), legTint = makeTint();
+  tintable(topMat, topTint, "ragleth-tint"); tintable(longMat, longTint, "ragleth-tint"); tintable(endMat, endTint, "ragleth-tint"); tintable(legMat, legTint, "ragleth-tint");
+  type RFin = { top: number[]; tcv: number; leg: number[]; lcv: number };
+  const rFin = (id: string | null, prefix: string) => (id && id.startsWith(prefix) && (raglethFinishes.finishes as Record<string, RFin>)["mynd-" + id.slice(prefix.length)]) || null;
   const smooth = (a: number[]) => a.map((_, i) => (a[Math.max(0, i - 2)] + a[Math.max(0, i - 1)] + a[i] + a[Math.min(a.length - 1, i + 1)] + a[Math.min(a.length - 1, i + 2)]) / 5);
   const edges = { step: raglethEdgesRaw.step, left: smooth(raglethEdgesRaw.left), right: smooth(raglethEdgesRaw.right) };
   const wave = (arr: number[], s: number) => {
@@ -565,6 +571,23 @@ export async function createRagleth(): Promise<TableModel> {
       top = buildTop(L, D.width); group.add(top);
     },
     setLeg(id) { legId = id; if (leg) rebuildLeg(); },
+    setTopFinish(id) {
+      const f = rFin(id, "mynd-");
+      if (!f) { [topTint, longTint, endTint].forEach((t) => { t.A.set(1, 1, 1); t.B.set(0, 0, 0); }); return; }
+      const P = raglethFinishes.photo, { a, b } = raglethFinishes.light.top;
+      const k = Math.min(2, Math.max(0.3, f.tcv / P.topRefCv));
+      const top = f.top.map((v, i) => Math.max(0.004, (v - b[i]) / a[i]));
+      setTint(topTint, top, P.top, k);
+      setTint(longTint, top.map((v, i) => v * (P.long[i] / P.top[i])), P.long, k);
+      setTint(endTint, top.map((v, i) => v * (P.end[i] / P.top[i])), P.end, k);
+    },
+    setLegFinish(id) {
+      const f = rFin(id, "wood-leg-");
+      if (!f) { legTint.A.set(1, 1, 1); legTint.B.set(0, 0, 0); return; }
+      const P = raglethFinishes.photo, { a, b } = raglethFinishes.light.leg;
+      const k = Math.min(2, Math.max(0.3, f.lcv / P.legRefCv));
+      setTint(legTint, f.leg.map((v, i) => Math.max(0.004, (v - b[i]) / a[i])), P.leg, k);
+    },
     dispose() { disposeGroup(group); tex.dispose(); longTex.dispose(); endTex.dispose(); legTex.dispose(); },
   };
 }
