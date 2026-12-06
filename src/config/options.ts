@@ -658,7 +658,7 @@ export const LEG_STYLES: LegStyleOption[] = [
   },
   {
     id: "light-u-steel",
-    label: "Light U (Steel)",
+    label: "U Frame",
     description: "Two U-shaped steel end frames, 10x4cm, 160-300cm tops",
     material: "steel",
     renderStyle: "uframe",

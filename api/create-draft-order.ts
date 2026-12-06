@@ -369,7 +369,7 @@ const LEG_STYLES: LegStyleOption[] = [
   },
   {
     id: "light-u-steel",
-    label: "Light U (Steel)",
+    label: "U Frame",
     material: "steel",
     compatibleShapes: ["rectangular"],
     tableLengthRange: [160, 300],
