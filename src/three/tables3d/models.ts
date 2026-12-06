@@ -186,6 +186,74 @@ function buildTripleX(topUnder: number): THREE.Group {
   return g;
 }
 
+// Steel star bases. Bold Spider = the Wrekin's base (standard / longer / longest leg by table length);
+// Light Spider Slim = the Lawley's base (standard leg, longer arms from 240cm). Both fitted to their photos.
+const starSteel = new THREE.MeshStandardMaterial({ color: 0x1b1a19, roughness: 0.55, metalness: 0.35, side: THREE.DoubleSide, flatShading: true });
+const starScrew = new THREE.MeshStandardMaterial({ color: 0x3a3836, roughness: 0.4, metalness: 0.7 });
+function starPlate(g: THREE.Group, up: number[], hu: number, plateL: number, plateW: number, plateT: number, ang: number) {
+  const pl = new THREE.Mesh(new THREE.BoxGeometry(plateL * M, plateT * M, plateW * M), starSteel);
+  pl.position.set(up[0] * M, (hu + plateT / 2) * M, up[2] * M); pl.rotation.y = ang; pl.castShadow = true; g.add(pl);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sa, sb]) => {
+    const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.5 * M, 0.5 * M, 0.3 * M, 14), starScrew);
+    const la = sa * (plateL / 2 - 2.2), lb = sb * (plateW / 2 - 2.2);
+    sc.position.set((up[0] + la * Math.cos(ang) + lb * Math.sin(ang)) * M, (hu - 0.1) * M, (up[2] - la * Math.sin(ang) + lb * Math.cos(ang)) * M);
+    g.add(sc);
+  });
+}
+function buildBoldSpider(L: number, topUnder: number): THREE.Group {
+  const LEG = { w: 7, plateL: 22, plateW: 12, plateT: 0.6, rS: 28.7, hub: 33.9, rLShort: 51.9, rLLong: 72, rLXL: 92 };
+  const g = new THREE.Group();
+  const rL = L >= 260 ? LEG.rLXL : L >= 200 ? LEG.rLLong : LEG.rLShort;
+  const hu = topUnder - LEG.plateT, k = (hu - LEG.hub) / LEG.hub;
+  const feet: Pt[] = [[rL, 0], [-rL, 0], [0, LEG.rS], [0, -LEG.rS]];
+  const plates: Pt[] = [[-rL * k, 0], [rL * k, 0], [0, -LEG.rS * k], [0, LEG.rS * k]];
+  feet.forEach(([fx, fz], i) => {
+    const [px, pz] = plates[i];
+    const lo = [fx, 0, fz], up = [px, hu, pz], dx = px - fx, dz = pz - fz;
+    const m = new THREE.Mesh(boxBar(up, lo, LEG.w, LEG.w, 0, hu), starSteel); m.castShadow = true; m.receiveShadow = true; g.add(m);
+    starPlate(g, up, hu, LEG.plateL, LEG.plateW, LEG.plateT, Math.atan2(-dz, dx));
+  });
+  return g;
+}
+function buildSlimSpider(L: number, topUnder: number): THREE.Group {
+  const LEG = { hub: 37.7, cLong: 1.81, cShort: 1.0, w: 4.6, plateL: 22, plateW: 12, plateT: 0.6 };
+  const g = new THREE.Group();
+  const hu = topUnder - LEG.plateT;
+  const cLong = L >= 240 ? 2.33 : LEG.cLong;
+  ([[1, 0, cLong], [-1, 0, cLong], [0, 1, LEG.cShort], [0, -1, LEG.cShort]] as number[][]).forEach(([dx, dz, c]) => {
+    const up = [-dx * c * (hu - LEG.hub), hu, -dz * c * (hu - LEG.hub)], lo = [dx * c * LEG.hub, 0, dz * c * LEG.hub];
+    const m = new THREE.Mesh(boxBar(up, lo, LEG.w, LEG.w, 0, hu), starSteel); m.castShadow = true; m.receiveShadow = true; g.add(m);
+    starPlate(g, up, hu, dx ? LEG.plateL : LEG.plateW, dx ? LEG.plateW : LEG.plateL, LEG.plateT, 0);
+  });
+  return g;
+}
+
+// Steel U-frame (Steel U-Frame / Light U): two U legs, one each end, fitted to the product photos —
+// camera solved from the photographed table's box, then floor/underside points back-projected.
+// 60cm wide across, 8cm square tube, outer face 24cm in from the end, with a mounting plate and cross-bracket.
+const uSteel = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.5, metalness: 0.3 });
+function buildUFrame(L: number, topUnder: number): THREE.Group {
+  const TUBE = 8, WIDTH = 60, INSET = 24, PLATE = { x: 14, z: 66, t: 0.6 }, BRACKET = { x: 8, z: 46, t: 0.6 };
+  const g = new THREE.Group();
+  const hp = topUnder - PLATE.t - BRACKET.t;          // post height up to the bracket
+  const box = (sx: number, sy: number, sz: number, x: number, y: number, z: number, mat: THREE.Material = uSteel) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sx * M, sy * M, sz * M), mat);
+    m.position.set(x * M, y * M, z * M); m.castShadow = true; m.receiveShadow = true; g.add(m); return m;
+  };
+  [-1, 1].forEach((e) => {
+    const x0 = e * (L / 2 - INSET - TUBE / 2), zp = WIDTH / 2 - TUBE / 2;
+    box(TUBE, hp, TUBE, x0, hp / 2, zp); box(TUBE, hp, TUBE, x0, hp / 2, -zp);   // posts
+    box(TUBE, TUBE, WIDTH, x0, TUBE / 2, 0);                                      // foot rail
+    box(BRACKET.x, BRACKET.t, BRACKET.z, x0, topUnder - PLATE.t - BRACKET.t / 2, 0); // cross-bracket
+    box(PLATE.x, PLATE.t, PLATE.z, x0, topUnder - PLATE.t / 2, 0);                // top mounting plate
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sa, sb]) => {
+      const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.5 * M, 0.5 * M, 0.3 * M, 14), starScrew);
+      sc.position.set((x0 + sa * (PLATE.x / 2 - 2)) * M, (topUnder - PLATE.t - 0.1) * M, sb * (PLATE.z / 2 - 3) * M); g.add(sc);
+    });
+  });
+  return g;
+}
+
 // Solid oak spider (Light Spider 140 / 180, fitted to the Ragleth photos) with its own wood-leg finish.
 interface OakSpiderKit { mat: THREE.MeshStandardMaterial; setFinish: (id: string | null) => void; dispose: () => void }
 async function loadOakSpider(): Promise<OakSpiderKit> {
@@ -234,6 +302,9 @@ function buildOakSpider(mat: THREE.MeshStandardMaterial, topUnder: number, rx: n
 /** A leg another table also offers (triple-X or oak spider), or null when `id` is the table's own leg. */
 function buildSharedLeg(id: string | null, L: number, topUnder: number, kit: OakSpiderKit): THREE.Group | null {
   if (id === "bold-center-double-x") return buildTripleX(topUnder);
+  if (id === "haughmond-metal-u" || id === "light-u-steel") return buildUFrame(L, topUnder);
+  if (id === "bold-spider-steel" || id === "wrekin-star") return buildBoldSpider(L, topUnder);
+  if (id === "light-spider-slim-steel" || id === "lawley-star") return buildSlimSpider(L, topUnder);
   if (id && OAK_SPIDERS.includes(id)) return buildOakSpider(kit.mat, topUnder, oakSpiderReach(id, L, topUnder));
   return null;
 }
@@ -335,7 +406,6 @@ export async function createCaradoc(): Promise<TableModel> {
 // =====================================================================================
 export async function createLawley(): Promise<TableModel> {
   const D = { width: 100, height: 75, topT: 3.0 };
-  const LEG = { hub: 37.7, cLong: 1.81, cShort: 1.0, w: 4.6, plateL: 22, plateW: 12, plateT: 0.6 };
   const [tex, edgeTex, spider] = await Promise.all([loadTex(`${BASE}/lawley/top.jpg`, false), loadTex(`${BASE}/lawley/edge.jpg`, false), loadOakSpider()]);
   edgeTex.wrapS = THREE.MirroredRepeatWrapping;
   const topMat = wood(tex, 0.7, 0.4), edgeMat = wood(edgeTex, 0.75, 0.3);
@@ -378,27 +448,6 @@ export async function createLawley(): Promise<TableModel> {
     g.position.y = (D.height - D.topT) * M;
     return g;
   }
-  const steel = new THREE.MeshStandardMaterial({ color: 0x1e1d1c, roughness: 0.55, metalness: 0.35, side: THREE.DoubleSide, flatShading: true });
-  const screwMat = new THREE.MeshStandardMaterial({ color: 0x3a3836, roughness: 0.4, metalness: 0.7 });
-  function buildLeg(L: number): THREE.Group {
-    const g = new THREE.Group();
-    const hu = D.height - D.topT - LEG.plateT;
-    // 160–220cm: standard leg. 240–280cm: the long arms reach further along the top for support.
-    const cLong = L >= 240 ? 2.33 : LEG.cLong;
-    ([[1, 0, cLong], [-1, 0, cLong], [0, 1, LEG.cShort], [0, -1, LEG.cShort]] as number[][]).forEach(([dx, dz, c]) => {
-      const up = [-dx * c * (hu - LEG.hub), hu, -dz * c * (hu - LEG.hub)], lo = [dx * c * LEG.hub, 0, dz * c * LEG.hub];
-      const m = new THREE.Mesh(boxBar(up, lo, LEG.w, LEG.w, 0, hu), steel); m.castShadow = true; m.receiveShadow = true; g.add(m);
-      const pl = new THREE.Mesh(new THREE.BoxGeometry((dx ? LEG.plateL : LEG.plateW) * M, LEG.plateT * M, (dx ? LEG.plateW : LEG.plateL) * M), steel);
-      pl.position.set(up[0] * M, (hu + LEG.plateT / 2) * M, up[2] * M); pl.castShadow = true; g.add(pl);
-      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sa, sb]) => {
-        const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.5 * M, 0.5 * M, 0.3 * M, 14), screwMat);
-        const al = dx ? LEG.plateL : LEG.plateW, be = dx ? LEG.plateW : LEG.plateL;
-        sc.position.set(up[0] * M + sa * (al / 2 - 2.2) * M, (hu - 0.1) * M, up[2] * M + sb * (be / 2 - 2.2) * M);
-        g.add(sc);
-      });
-    });
-    return g;
-  }
   const group = new THREE.Group();
   let top: THREE.Group | null = null, leg: THREE.Group | null = null, legId: string | null = "lawley-star";
   return {
@@ -406,7 +455,7 @@ export async function createLawley(): Promise<TableModel> {
     home: { az: -30, el: 13 },
     setLength(L) {
       if (leg) { group.remove(leg); disposeGroup(leg); }
-      leg = buildSharedLeg(legId, L, D.height - D.topT, spider) ?? buildLeg(L); group.add(leg);
+      leg = buildSharedLeg(legId, L, D.height - D.topT, spider) ?? buildSlimSpider(L, D.height - D.topT); group.add(leg);
       if (top) { group.remove(top); disposeGroup(top); }
       top = buildTop(L, D.width); group.add(top);
     },
@@ -432,7 +481,6 @@ export async function createLawley(): Promise<TableModel> {
 // =====================================================================================
 export async function createWrekin(): Promise<TableModel> {
   const D = { width: 91, height: 75, topT: 5.1 };
-  const LEG = { w: 7, plateL: 22, plateW: 12, plateT: 0.6, rS: 28.7, hub: 33.9, rLShort: 51.9, rLLong: 72, rLXL: 92 };
   const [tex, endTex, longTex, spider] = await Promise.all([loadTex(`${BASE}/wrekin/top.jpg`, false), loadTex(`${BASE}/wrekin/edge_end.jpg`), loadTex(`${BASE}/wrekin/edge_long.jpg`), loadOakSpider()]);
   const topMat = wood(tex, 0.72, 0.4), endMat = wood(endTex, 0.72, 0.3), longMat = wood(longTex, 0.72, 0.3);
   // Finishes: top, underside and the long/end edges keep their own real photo grain, recoloured to the finish.
@@ -478,31 +526,6 @@ export async function createWrekin(): Promise<TableModel> {
     g.position.y = (D.height - D.topT) * M;
     return g;
   }
-  const steel = new THREE.MeshStandardMaterial({ color: 0x1b1a19, roughness: 0.55, metalness: 0.35, side: THREE.DoubleSide, flatShading: true });
-  const screwMat = new THREE.MeshStandardMaterial({ color: 0x3a3836, roughness: 0.4, metalness: 0.7 });
-  function buildLeg(L: number): THREE.Group {
-    const g = new THREE.Group();
-    // 160–180cm: standard leg · 200–240cm: longer leg · 260–300cm: longest leg
-    const rL = L >= 260 ? LEG.rLXL : L >= 200 ? LEG.rLLong : LEG.rLShort;
-    const hu = D.height - D.topT - LEG.plateT, k = (hu - LEG.hub) / LEG.hub;
-    const feet: Pt[] = [[rL, 0], [-rL, 0], [0, LEG.rS], [0, -LEG.rS]];
-    const plates: Pt[] = [[-rL * k, 0], [rL * k, 0], [0, -LEG.rS * k], [0, LEG.rS * k]];
-    feet.forEach(([fx, fz], i) => {
-      const [px, pz] = plates[i];
-      const lo = [fx, 0, fz], up = [px, hu, pz], dx = px - fx, dz = pz - fz;
-      const m = new THREE.Mesh(boxBar(up, lo, LEG.w, LEG.w, 0, hu), steel); m.castShadow = true; m.receiveShadow = true; g.add(m);
-      const ang = Math.atan2(-dz, dx);
-      const pl = new THREE.Mesh(new THREE.BoxGeometry(LEG.plateL * M, LEG.plateT * M, LEG.plateW * M), steel);
-      pl.position.set(up[0] * M, (hu + LEG.plateT / 2) * M, up[2] * M); pl.rotation.y = ang; pl.castShadow = true; g.add(pl);
-      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sa, sb]) => {
-        const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.5 * M, 0.5 * M, 0.3 * M, 14), screwMat);
-        const la = sa * (LEG.plateL / 2 - 2.2), lb = sb * (LEG.plateW / 2 - 2.2);
-        sc.position.set((up[0] + la * Math.cos(ang) + lb * Math.sin(ang)) * M, (hu - 0.1) * M, (up[2] - la * Math.sin(ang) + lb * Math.cos(ang)) * M);
-        g.add(sc);
-      });
-    });
-    return g;
-  }
   const group = new THREE.Group();
   let top: THREE.Group | null = null, leg: THREE.Group | null = null, legId: string | null = "wrekin-star";
   return {
@@ -511,7 +534,7 @@ export async function createWrekin(): Promise<TableModel> {
     setLength(L) {
       if (leg) { group.remove(leg); disposeGroup(leg); }
       if (top) { group.remove(top); disposeGroup(top); }
-      leg = buildSharedLeg(legId, L, D.height - D.topT, spider) ?? buildLeg(L); group.add(leg);
+      leg = buildSharedLeg(legId, L, D.height - D.topT, spider) ?? buildBoldSpider(L, D.height - D.topT); group.add(leg);
       top = buildTop(L, D.width); group.add(top);
     },
     setLeg(id) { legId = id; },
@@ -915,9 +938,9 @@ export const MODEL_FACTORIES: Record<string, (env: THREE.Texture | null) => Prom
 /** Catalogue leg ids each 3D model can show (any other leg keeps the default base and shows a note). */
 export const MODEL_LEGS: Record<string, string[]> = {
   "the-mynd": ["mynd-pedestal"],
-  "the-caradoc": ["bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180"],
-  "the-lawley": ["lawley-star", "light-spider-oak-140", "light-spider-oak-180"],
-  "the-wrekin": ["wrekin-star", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180"],
-  "the-ragleth": ["light-spider-oak-140", "light-spider-oak-180", "bold-center-double-x"],
-  "the-haughmond": ["haughmond-trestle", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180"],
+  "the-caradoc": ["bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel"],
+  "the-lawley": ["lawley-star", "light-spider-slim-steel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180"],
+  "the-wrekin": ["wrekin-star", "bold-spider-steel", "light-spider-slim-steel", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "light-u-steel"],
+  "the-ragleth": ["light-spider-oak-140", "light-spider-oak-180", "bold-center-double-x", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel"],
+  "the-haughmond": ["haughmond-trestle", "haughmond-metal-u", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel"],
 };
