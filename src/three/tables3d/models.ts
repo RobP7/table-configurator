@@ -6,6 +6,7 @@ import myndProfile from "./myndProfile.json";
 import myndFinishes from "./myndFinishes.json";
 import caradocFinishes from "./caradocFinishes.json";
 import wrekinFinishes from "./wrekinFinishes.json";
+import lawleyFinishes from "./lawleyFinishes.json";
 import haughmondLegRows from "./haughmondLegRows.json";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
@@ -272,6 +273,9 @@ export async function createLawley(): Promise<TableModel> {
   const [tex, edgeTex] = await Promise.all([loadTex(`${BASE}/lawley/top.jpg`, false), loadTex(`${BASE}/lawley/edge.jpg`, false)]);
   edgeTex.wrapS = THREE.MirroredRepeatWrapping;
   const topMat = wood(tex, 0.7, 0.4), edgeMat = wood(edgeTex, 0.75, 0.3);
+  // Finishes: top, underside and edge keep their own real photo grain, recoloured to the finish.
+  const topTint = makeTint(), edgeTint = makeTint();
+  tintable(topMat, topTint, "lawley-tint"); tintable(edgeMat, edgeTint, "lawley-tint");
   const PROFILE: Pt[] = [[1.2, 0], [0.6, 0.95], [0, 1.9], [0, 2.85], [0.05, 2.97], [0.14, 3.0]];
   function buildTop(L: number, Wd: number): THREE.Group {
     const pts: Pt[] = lawleyOutline.u.map((u, i): Pt => [u * L, lawleyOutline.v[i] * Wd]);
@@ -341,6 +345,17 @@ export async function createLawley(): Promise<TableModel> {
       top = buildTop(L, D.width); group.add(top);
     },
     setLeg() { /* the star base is the only Lawley base photographed so far */ },
+    setTopFinish(id) {
+      const f = (id && (lawleyFinishes.finishes as Record<string, { lin: number[]; cv: number }>)[id]) || null;
+      if (!f) { [topTint, edgeTint].forEach((t) => { t.A.set(1, 1, 1); t.B.set(0, 0, 0); }); return; }
+      const P = lawleyFinishes.photo, { a, b } = lawleyFinishes.light;
+      const k = Math.min(2, Math.max(0.3, f.cv / P.refCv));
+      // undo the scene lighting's brightening/wash (measured across all 40 finishes) so the render reads as the real finish
+      const top = f.lin.map((v, i) => Math.max(0.004, (v - b[i]) / a[i]));
+      setTint(topTint, top, P.top, k);
+      // the edge keeps its own darker look relative to the top
+      setTint(edgeTint, top.map((v, i) => v * (P.edge[i] / P.top[i])), P.edge, k);
+    },
     dispose() { disposeGroup(group); tex.dispose(); edgeTex.dispose(); },
   };
 }
