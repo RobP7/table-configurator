@@ -284,6 +284,15 @@ function oakSpiderReach(legId: string | null, L: number, topUnder: number): numb
   while (r > 30 && reachOut(r) > L / 2 - 3) r -= 0.5;
   return r;
 }
+/** Light Spider (Steel): the catalogue's 140 / 180cm is the overall footprint, feet included (so a 140 frame on a 160cm
+ *  top leaves ~10cm clear at each end). Same bars as the oak spider, scaled so the feet end at half that length. */
+function steelSpiderReach(L: number, topUnder: number): number {
+  const BARW = 16, half = L >= 240 ? 90 : 70;
+  const reachOut = (x: number) => x + (BARW / 2) * (Math.hypot(2 * x, topUnder) / topUnder);
+  let r = half;
+  while (r > 20 && (reachOut(r) > half || reachOut(r) > L / 2 - 3)) r -= 0.25;
+  return r;
+}
 function buildOakSpider(mat: THREE.MeshStandardMaterial, topUnder: number, rx: number): THREE.Group {
   const BAR = { wide: 16, thin: 6 }, RAIL = { w: 6, t: 1.5, cross: 62 }, rS = 27;
   const g = new THREE.Group();
@@ -306,7 +315,7 @@ function buildSharedLeg(id: string | null, L: number, topUnder: number, kit: Oak
   if (id === "bold-spider-steel") return buildBoldSpider(L, topUnder);
   if (id === "light-spider-slim-steel") return buildSlimSpider(L, topUnder);
   // Light Spider (Steel): the same frame as the oak Light Spider (same bars, rails and proportions), in black steel.
-  if (id === "light-spider-steel") return buildOakSpider(starSteel, topUnder, oakSpiderReach(null, L, topUnder));
+  if (id === "light-spider-steel") return buildOakSpider(starSteel, topUnder, steelSpiderReach(L, topUnder));
   if (id && OAK_SPIDERS.includes(id)) return buildOakSpider(kit.mat, topUnder, oakSpiderReach(id, L, topUnder));
   return null;
 }
