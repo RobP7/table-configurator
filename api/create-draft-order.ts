@@ -283,7 +283,7 @@ const LEG_STYLES: LegStyleOption[] = [
     material: "steel",
     compatibleShapes: ["rectangular"],
     compatibleRanges: ["the-haughmond"],
-    compatibleFinishes: ["steel-black"],
+    compatibleFinishes: STEEL_LEG_FINISH_IDS,
     priceModifier: 0,
   },
   {

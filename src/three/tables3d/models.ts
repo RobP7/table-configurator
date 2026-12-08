@@ -254,6 +254,21 @@ function buildUFrame(L: number, topUnder: number): THREE.Group {
   return g;
 }
 
+// Steel finishes for the shared steel legs (spiders, end frames, U frame, X-bases). Matte black is the default; matte white
+// and (for the triple-X base) aged bronze recolour the same materials. Any non-steel finish id restores the defaults.
+const STEEL_FINISH_MATS: { mat: THREE.MeshStandardMaterial; black: number; white: number; bronze: number; metal: number }[] = [
+  { mat: starSteel, black: 0x1b1a19, white: 0xdcd9d4, bronze: 0x1b1a19, metal: 0.35 },
+  { mat: starScrew, black: 0x3a3836, white: 0xb8b5b0, bronze: 0x3a3836, metal: 0.7 },
+  { mat: uSteel, black: 0x151515, white: 0xdcd9d4, bronze: 0x151515, metal: 0.3 },
+  { mat: txSteel, black: 0x232220, white: 0xdcd9d4, bronze: 0x4c4640, metal: 0.3 },
+  { mat: txPlate, black: 0x1a1918, white: 0xd2cfca, bronze: 0x2e2c2a, metal: 0.3 },
+  { mat: txBolt, black: 0x151515, white: 0xa8a5a0, bronze: 0x1b1a19, metal: 0.7 },
+];
+function applySteelFinish(id: string | null) {
+  const key = id === "steel-black" ? "black" : id === "steel-white" ? "white" : "bronze";
+  STEEL_FINISH_MATS.forEach((m) => { m.mat.color.set(m[key]); m.mat.metalness = key === "white" ? 0.05 : m.metal; m.mat.roughness = key === "white" ? 0.55 : m.mat.roughness; });
+}
+
 // Solid oak spider (Light Spider 140 / 180, fitted to the Ragleth photos) with its own wood-leg finish.
 interface OakSpiderKit { mat: THREE.MeshStandardMaterial; setFinish: (id: string | null) => void; dispose: () => void }
 async function loadOakSpider(): Promise<OakSpiderKit> {
@@ -265,6 +280,7 @@ async function loadOakSpider(): Promise<OakSpiderKit> {
   return {
     mat,
     setFinish(id) {
+      applySteelFinish(id);
       const f = (id && id.startsWith("wood-leg-") && (raglethFinishes.finishes as Record<string, RFin>)["mynd-" + id.slice("wood-leg-".length)]) || null;
       if (!f) { tint.A.set(1, 1, 1); tint.B.set(0, 0, 0); return; }
       const P = raglethFinishes.photo, { a, b } = raglethFinishes.light.leg;

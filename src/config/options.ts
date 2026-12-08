@@ -543,7 +543,7 @@ export const LEG_STYLES: LegStyleOption[] = [
     renderStyle: "uframe",
     compatibleShapes: ["rectangular"],
     compatibleRanges: ["the-haughmond"],
-    compatibleFinishes: ["steel-black"],
+    compatibleFinishes: STEEL_LEG_FINISH_IDS,
     priceModifier: 0,
     image: "/legs/haughmond-metal-u.jpg",
   },
