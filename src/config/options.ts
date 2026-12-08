@@ -579,11 +579,12 @@ export const LEG_STYLES: LegStyleOption[] = [
   {
     id: "ul-3d-spider-long",
     label: "Ultra Light 3D Spider Long",
-    description: "Sculpted center steel frame, 190cm",
+    description: "Sculpted center steel frame, 190cm, tops up to 240cm",
     material: "steel",
     renderStyle: "trestle",
     compatibleShapes: ["rectangular", "oval"],
     compatibleRanges: ["the-caradoc", "the-haughmond", "the-wrekin", "the-ragleth"], // not offered on the Lawley
+    tableLengthRange: [160, 240],
     compatibleFinishes: STEEL_LEG_FINISH_IDS,
     priceModifier: 0,
     image: "/legs/ul-3d-spider-long.png",
@@ -709,7 +710,7 @@ export const LEG_STYLES: LegStyleOption[] = [
   {
     id: "light-spider-round-bar-steel",
     label: "Light Spider Round Bar (Steel)",
-    description: "Round-bar center steel frame, 172/196cm, Ø4.2cm",
+    description: "Round-bar center steel frame, 146-246cm by top size, Ø4.2cm",
     material: "steel",
     renderStyle: "trestle",
     compatibleShapes: ["rectangular", "oval"],
@@ -745,10 +746,11 @@ export const LEG_STYLES: LegStyleOption[] = [
   {
     id: "bold-center-x",
     label: "Bold Center X",
-    description: "Single heavy center steel post, 102/121cm, 10x10cm",
+    description: "Heavy single X on a base plate, 102/121cm, 10x10cm, 140-240cm tops",
     material: "steel",
     renderStyle: "pedestal",
     compatibleShapes: ["rectangular"],
+    tableLengthRange: [140, 240],
     compatibleFinishes: STEEL_LEG_FINISH_IDS,
     priceModifier: 0,
     image: "/legs/bold-center-x.jpg",

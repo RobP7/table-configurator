@@ -308,6 +308,189 @@ function buildOakSpider(mat: THREE.MeshStandardMaterial, topUnder: number, rx: n
   [long, across].forEach((r) => { r.castShadow = true; r.receiveShadow = true; g.add(r); });
   return g;
 }
+// ---- Catalogue end-frame legs (one at each end of the table), shaped from the catalogue photos ----
+// Every frame is 78cm across (the supplier's 780mm mounting plate, 17cm deep) unless stated, stands under
+// the top with the plate's outer edge ~20cm in from the end, and runs from the floor to the plate.
+type FrameShape = "U" | "trapez" | "A" | "H" | "X" | "X3d" | "butterfly" | "quattro" | "lightQuattro";
+interface FrameSpec {
+  shape: FrameShape;
+  /** bar thickness seen from the end (cm) and bar depth along the table (cm) */
+  t: number; d: number;
+  oak?: boolean;
+  /** outer width across the table at the floor / at the top (cm) */
+  bot?: number; top?: number;
+  /** height of the cross bar (A / H) as a fraction of the frame height */
+  cross?: number;
+}
+const FRAMES: Record<string, FrameSpec> = {
+  "ul-u": { shape: "U", t: 2, d: 10 },
+  "ul-trapez": { shape: "trapez", t: 2, d: 10, bot: 95, top: 78 },
+  "ul-x": { shape: "X", t: 2, d: 10 },
+  "ul-3d-x": { shape: "X3d", t: 1.2, d: 10 },
+  "ul-3d-butterfly": { shape: "butterfly", t: 2, d: 2 },
+  "ul-3d-quattro": { shape: "quattro", t: 1, d: 10 },
+  "light-x-steel": { shape: "X", t: 4, d: 10 },
+  "light-quattro": { shape: "lightQuattro", t: 5, d: 8 },
+  "light-trapez-steel": { shape: "trapez", t: 4, d: 10, bot: 95, top: 80 },
+  "light-a-steel": { shape: "A", t: 4, d: 10, bot: 78, top: 52, cross: 0.27 },
+  "bold-x-steel": { shape: "X", t: 10, d: 10 },
+  "light-x-oak": { shape: "X", t: 4, d: 10, oak: true },
+  "light-u-oak": { shape: "U", t: 4, d: 10, oak: true },
+  "light-a-oak": { shape: "A", t: 4, d: 10, oak: true, bot: 78, top: 50, cross: 0.27 },
+  "light-trapez-oak": { shape: "trapez", t: 6, d: 10, oak: true, bot: 95, top: 78 },
+  "bold-x-oak": { shape: "X", t: 12, d: 12, oak: true, bot: 88 },
+  "bold-a-oak": { shape: "A", t: 12, d: 12, oak: true, bot: 88, top: 52, cross: 0.3 },
+  "bold-h-oak": { shape: "H", t: 12, d: 12, oak: true, bot: 88, top: 88, cross: 0.38 },
+};
+const FRAME_IDS = Object.keys(FRAMES);
+function frameBar(g: THREE.Group, mat: THREE.Material, x: number, a: Pt, b: Pt, t: number, d: number, H: number) {
+  // a / b = [z, y] of the bar centre at its top and bottom (y is implied by H and the floor)
+  const up = [x, H, a[0] + (a[0] === b[0] ? 0.001 : 0)], lo = [x, 0, b[0]];
+  const m = new THREE.Mesh(boxBar(up, lo, t, d, 0, H, true), mat);
+  m.castShadow = true; m.receiveShadow = true; g.add(m);
+}
+function boxAt(g: THREE.Group, mat: THREE.Material, sx: number, sy: number, sz: number, x: number, y: number, z: number) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(sx * M, sy * M, sz * M), mat);
+  m.position.set(x * M, y * M, z * M); m.castShadow = true; m.receiveShadow = true; g.add(m); return m;
+}
+/** A bar between two points anywhere in space (any section via boxBar is for floor-to-top bars only). */
+function rodBetween(g: THREE.Group, mat: THREE.Material, a: number[], b: number[], r: number) {
+  const A = new THREE.Vector3(a[0] * M, a[1] * M, a[2] * M), B = new THREE.Vector3(b[0] * M, b[1] * M, b[2] * M);
+  const len = A.distanceTo(B);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r * M, r * M, len, 14), mat);
+  m.position.copy(A.clone().add(B).multiplyScalar(0.5));
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
+  m.castShadow = true; m.receiveShadow = true; g.add(m);
+}
+function buildEndFrame(sp: FrameSpec, L: number, topUnder: number, woodMat: THREE.Material): THREE.Group {
+  const PL = { x: 17, z: 78, t: 0.6 }, INSET = 28;
+  const g = new THREE.Group();
+  const mat = sp.oak ? woodMat : starSteel;
+  const H = topUnder - PL.t, { t, d } = sp;
+  const bot = sp.bot ?? 78, top = sp.top ?? bot;
+  const bar = (x: number, zTop: number, zBot: number, tt = t, dd = d) => frameBar(g, mat, x, [zTop, H], [zBot, 0], tt, dd, H);
+  [-1, 1].forEach((e) => {
+    const x0 = e * (L / 2 - INSET), ph = t / 2;
+    const plate = (w = PL.z) => boxAt(g, starSteel, PL.x, PL.t, w, x0, topUnder - PL.t / 2, 0);
+    switch (sp.shape) {
+      case "U":
+        bar(x0, bot / 2 - ph, bot / 2 - ph); bar(x0, -(bot / 2 - ph), -(bot / 2 - ph));
+        boxAt(g, mat, d, t, bot, x0, t / 2, 0); plate(); break;
+      case "trapez":
+        bar(x0, top / 2 - ph, bot / 2 - ph); bar(x0, -(top / 2 - ph), -(bot / 2 - ph));
+        boxAt(g, mat, d, t, bot, x0, t / 2, 0); plate(); break;
+      case "A": case "H": {
+        bar(x0, top / 2 - ph, bot / 2 - ph); bar(x0, -(top / 2 - ph), -(bot / 2 - ph));
+        const f = sp.cross ?? 0.3, zc = (top / 2 - ph) * f + (bot / 2 - ph) * (1 - f) - 1;
+        boxAt(g, mat, d * 0.8, t, 2 * zc, x0, f * H, 0); plate(); break;
+      }
+      case "X": {
+        const ta = 15 * (bot / 78), tb = 30 * (bot / 78);
+        bar(x0, -ta, tb); bar(x0 + 0.05, ta, -tb); plate(); break;
+      }
+      case "X3d": {
+        [-1, 1].forEach((o) => { bar(x0, -16 + 2.5 * o, 28 + 5 * o); bar(x0 + 0.05, 16 + 2.5 * o, -28 + 5 * o); });
+        plate(); break;
+      }
+      case "quattro":
+        [-1, 1].forEach((s) => { bar(x0, s * 32.4, s * 35.5); bar(x0 + 0.05, s * 20.3, s * 35.5); });
+        plate(); break;
+      case "lightQuattro":
+        bar(x0, 29.5, 36.5); bar(x0, -29.5, -36.5); plate(); break;
+      case "butterfly": {
+        const hubY = 0.6 * H;
+        [-1, 1].forEach((s) => {
+          rodBetween(g, starSteel, [x0, hubY, 0], [x0, H, s * 31], 1);
+          [-3, 3].forEach((o) => rodBetween(g, starSteel, [x0, hubY, 0], [x0 + o, 0.5, s * 27], 1));
+        });
+        plate(); break;
+      }
+    }
+  });
+  return g;
+}
+
+// Bigfoot X (the catalogue's Bold Center X): one heavy 10x10 X standing on a base plate, with two top plates.
+// Base plate 78x48 for tops to 180cm, 98x48 for 200-240cm (supplier sizes).
+function buildBigfootX(L: number, topUnder: number): THREE.Group {
+  const g = new THREE.Group();
+  const span = L <= 190 ? 102 : 121, foot = L <= 190 ? 78 : 98;
+  const MOUNT = { u: 19, v: 14, t: 0.8 }, BASEP = { wid: 48, t: 1.2 }, W = 10, Dp = 10;
+  const zb = BASEP.t + 0.4, zt = topUnder - MOUNT.t, T = span / 2 - 10, B = foot / 2 - 17;
+  boxAt(g, txPlate, foot, BASEP.t, BASEP.wid, 0, 0.4 + BASEP.t / 2, 0);
+  ([{ top: -T, bot: B, row: -1 }, { top: T, bot: -B, row: 1 }] as { top: number; bot: number; row: number }[]).forEach((b) => {
+    const dz = zt - zb, du = b.top - b.bot, len = Math.hypot(dz, du), wh = W / (dz / len);
+    const shape = new THREE.Shape();
+    shape.moveTo(b.bot - wh / 2, zb); shape.lineTo(b.bot + wh / 2, zb); shape.lineTo(b.top + wh / 2, zt); shape.lineTo(b.top - wh / 2, zt); shape.closePath();
+    const eg = new THREE.ExtrudeGeometry(shape, { depth: Dp, bevelEnabled: true, bevelSize: 0.25, bevelThickness: 0.25, bevelSegments: 2, steps: 1 });
+    eg.scale(M, M, M);
+    const mesh = new THREE.Mesh(eg, txSteel);
+    mesh.position.z = (b.row > 0 ? 0.05 : -Dp - 0.05) * M; mesh.castShadow = mesh.receiveShadow = true; g.add(mesh);
+    boxAt(g, txSteel, MOUNT.u, MOUNT.t, MOUNT.v, b.top, zt + MOUNT.t / 2, b.row > 0 ? Dp / 2 + 0.05 : -Dp / 2 - 0.05);
+  });
+  return g;
+}
+
+// Long-strut spiders (Rex Long): a centre strut with a splayed four-legged hub at each end. `foot` = overall
+// length over the feet, `wide` = overall width over the feet (supplier sizes).
+interface RexLongSpec { foot: number; wide: number; strut: "flat" | "tube" | "round"; r: number }
+function rexLongSpec(id: string, L: number): RexLongSpec {
+  if (id === "ul-spider-long") return { foot: 150, wide: 70, strut: "flat", r: 4 };
+  if (id === "ul-3d-spider-long") return { foot: 190, wide: 90, strut: "tube", r: 2.2 };
+  const sizes: [number, number][] = [[180, 146], [200, 172], [240, 196], [260, 212], [300, 246]];
+  return { foot: (sizes.find(([top]) => L <= top) ?? sizes[4])[1], wide: 70, strut: "round", r: 2.1 };
+}
+function buildRexLong(id: string, L: number, topUnder: number): THREE.Group {
+  const sp = rexLongSpec(id, L), g = new THREE.Group();
+  const PL = { x: 17, z: 10, t: 0.6 }, hu = topUnder - PL.t, hn = 0.5 * hu;
+  const foot = Math.min(sp.foot, L - 40), S = foot / 2 - 14, rod = id === "ul-3d-spider-long" ? 1.1 : id === "ul-spider-long" ? 2 : sp.r;
+  boxAt(g, starSteel, 2 * S, sp.strut === "flat" ? 8 : sp.r * 2, sp.strut === "flat" ? 3 : sp.r * 2, 0, hn, 0);
+  [-1, 1].forEach((e) => [-1, 1].forEach((z) => {
+    const node = [e * S, hn, 0], plate = [e * (S + 6), hu, z * 22], feet = [e * (S + 14), 0.5, z * sp.wide / 2];
+    if (id === "ul-spider-long") {
+      // flat 10x2 legs
+      const mk = (a: number[], b: number[]) => { const m = new THREE.Mesh(boxBar(a, b, 2, 8, Math.min(a[1], b[1]), Math.max(a[1], b[1])), starSteel); m.castShadow = true; g.add(m); };
+      mk(plate, node.map((v, i) => (i === 2 ? v + 0.001 : v))); mk(node.map((v, i) => (i === 2 ? v + 0.001 : v)), feet);
+    } else {
+      rodBetween(g, starSteel, node, plate, rod); rodBetween(g, starSteel, node, feet, rod);
+    }
+    boxAt(g, starSteel, PL.x, PL.t, PL.z, plate[0], topUnder - PL.t / 2, plate[2]);
+  }));
+  return g;
+}
+
+// Bold Tempel (Oak): a turned colonnade-style pedestal under a long top rail, one at each end.
+function buildTempel(woodMat: THREE.Material, L: number, topUnder: number): THREE.Group {
+  const g = new THREE.Group(), RAILT = 3.5, FOOT = 8;
+  // turned column: [radius cm, fraction of the column height]
+  const PROFILE: [number, number][] = [[15, 0], [13, 0.05], [8.5, 0.15], [9, 0.22], [12.5, 0.26], [12.5, 0.32], [8, 0.36], [8, 0.52], [10.5, 0.6], [10.5, 0.66], [8, 0.7], [8.5, 0.78], [11.5, 0.86], [13.5, 0.95], [13.5, 1]];
+  [-1, 1].forEach((e) => {
+    const x0 = e * (L / 2 - 28), hu = topUnder - RAILT, h = hu - FOOT;
+    boxAt(g, woodMat, 18, RAILT, 78, x0, topUnder - RAILT / 2, 0);   // top rail board
+    boxAt(g, woodMat, 16, FOOT, 64, x0, FOOT / 2, 0);                // foot beam
+    boxAt(g, woodMat, 12, 3, 52, x0, FOOT + 1.5, 0);
+    const lathe = new THREE.Mesh(new THREE.LatheGeometry(PROFILE.map(([r, f]) => new THREE.Vector2(r * M, f * h * M)), 36), woodMat);
+    lathe.position.set(x0 * M, (FOOT + 3) * M, 0); lathe.scale.y = (h - 3) / h; lathe.castShadow = lathe.receiveShadow = true; g.add(lathe);
+  });
+  return g;
+}
+
+// Conference Adjust: height-adjustable frame — two U-shaped end legs joined by a rectangular top frame.
+function buildConferenceFrame(L: number, topUnder: number): THREE.Group {
+  const g = new THREE.Group(), T = 5, W = 76;
+  const hf = topUnder - 5;
+  [-1, 1].forEach((e) => {
+    const x0 = e * (L / 2 - 36);
+    [-1, 1].forEach((z) => boxAt(g, starSteel, T, hf, T, x0, hf / 2, z * (W / 2 - T / 2)));
+    boxAt(g, starSteel, T, T, W, x0, T / 2, 0);
+  });
+  const x1 = L / 2 - 36;
+  [-1, 1].forEach((z) => boxAt(g, starSteel, 2 * x1, 5, 5, 0, topUnder - 2.5, z * (W / 2 - T / 2)));
+  boxAt(g, starSteel, 2 * x1, 4, 10, 0, topUnder - 2, 0);
+  [-1, 1].forEach((e) => boxAt(g, starSteel, 8, 4, W, e * x1, topUnder - 2, 0));
+  return g;
+}
+
 /** A leg another table also offers (triple-X or oak spider), or null when `id` is the table's own leg. */
 function buildSharedLeg(id: string | null, L: number, topUnder: number, kit: OakSpiderKit): THREE.Group | null {
   if (id === "bold-center-double-x") return buildTripleX(topUnder);
@@ -317,6 +500,11 @@ function buildSharedLeg(id: string | null, L: number, topUnder: number, kit: Oak
   // Light Spider (Steel): the same frame as the oak Light Spider (same bars, rails and proportions), in black steel.
   if (id === "light-spider-steel") return buildOakSpider(starSteel, topUnder, steelSpiderReach(L, topUnder));
   if (id && OAK_SPIDERS.includes(id)) return buildOakSpider(kit.mat, topUnder, oakSpiderReach(id, L, topUnder));
+  if (id && FRAMES[id]) return buildEndFrame(FRAMES[id], L, topUnder, kit.mat);
+  if (id === "bold-center-x") return buildBigfootX(L, topUnder);
+  if (id === "ul-spider-long" || id === "ul-3d-spider-long" || id === "light-spider-round-bar-steel") return buildRexLong(id, L, topUnder);
+  if (id === "bold-tempel-oak") return buildTempel(kit.mat, L, topUnder);
+  if (id === "conference-adjust") return buildConferenceFrame(L, topUnder);
   return null;
 }
 
@@ -947,11 +1135,12 @@ export const MODEL_FACTORIES: Record<string, (env: THREE.Texture | null) => Prom
   "the-haughmond": createHaughmond,
 };
 /** Catalogue leg ids each 3D model can show (any other leg keeps the default base and shows a note). */
+const CATALOGUE_LEGS = [...FRAME_IDS, "bold-center-x", "ul-spider-long", "ul-3d-spider-long", "light-spider-round-bar-steel", "bold-tempel-oak", "conference-adjust"];
 export const MODEL_LEGS: Record<string, string[]> = {
   "the-mynd": ["mynd-pedestal"],
-  "the-caradoc": ["bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel"],
+  "the-caradoc": ["bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
   "the-lawley": ["light-spider-slim-steel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180", "light-spider-steel"],
-  "the-wrekin": ["bold-spider-steel", "light-spider-slim-steel", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "light-u-steel", "light-spider-steel"],
-  "the-ragleth": ["light-spider-oak-140", "light-spider-oak-180", "bold-center-double-x", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel"],
-  "the-haughmond": ["haughmond-trestle", "haughmond-metal-u", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel"],
+  "the-wrekin": ["bold-spider-steel", "light-spider-slim-steel", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
+  "the-ragleth": ["light-spider-oak-140", "light-spider-oak-180", "bold-center-double-x", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
+  "the-haughmond": ["haughmond-trestle", "haughmond-metal-u", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
 };

@@ -116,6 +116,34 @@ const LEG_PRICES: Record<string, (lengthCm: number) => number> = {
   // Woodline Rex Fineline: 2000-2400 tops, 2600-3000 tops (both the 140 and 180 frames follow the top)
   "light-spider-oak-140": (l) => (l <= 240 ? 1352 : 1580),
   "light-spider-oak-180": (l) => (l <= 240 ? 1352 : 1580),
+  // Catalogue legs — retail (RRP) prices from the supplier price list ("per set of 2" = one table's pair of frames)
+  "ul-u": () => 564, // Ironline Exclusiveline U
+  "ul-trapez": () => 564, // Ironline Exclusiveline Trapeze
+  "ul-x": () => 564, // Ironline Exclusiveline X
+  "ul-spider-long": () => 1088, // Ironline Exclusiveline Rex Long
+  "ul-3d-spider-long": () => 724, // Ironline Rex Long Fantasy (tops up to 2400)
+  "ul-3d-x": () => 1000, // Ironline Massiv X (8mm solid) — assumed match
+  "ul-3d-butterfly": () => 528, // Ironline Butterfly Fantasy
+  "ul-3d-quattro": () => 656, // Ironline Massiv V (6mm solid) — assumed match
+  "light-x-steel": () => 312, // Ironline Fineline X
+  "light-u-steel": () => 312, // Ironline Fineline U
+  "light-a-steel": () => 312, // Ironline Fineline A
+  "light-trapez-steel": () => 376, // Ironline Fineline Trapeze
+  "light-quattro": () => 492, // Ironline A-Fantasy (large) — assumed match
+  "light-spider-steel": (l) => (l <= 240 ? 724 : 848), // Ironline Rex Fineline 1400 / 1800
+  // Ironline Rex Long Roundline, sized to the top: up to 1800 / 2000 / 2400 / 2600 / 3000
+  "light-spider-round-bar-steel": (l) => (l <= 180 ? 716 : l <= 200 ? 740 : l <= 240 ? 764 : l <= 260 ? 816 : 892),
+  "bold-x-steel": () => 376, // Ironline Regular X
+  "bold-center-x": (l) => (l <= 180 ? 724 : 772), // Ironline Bigfoot X (foot 780 for tops to 1800, 980 for 2000-2400)
+  "haughmond-metal-u": () => 376, // Ironline Regular U — assumed match
+  "light-x-oak": () => 712, // Woodline Fineline X
+  "light-u-oak": () => 712, // Woodline Fineline U
+  "light-a-oak": () => 712, // Woodline Fineline A
+  "light-trapez-oak": () => 1040, // Woodline Fineline Trapeze
+  "bold-x-oak": () => 1008, // Woodline Regular X
+  "bold-a-oak": () => 944, // Woodline Regular A
+  "bold-h-oak": () => 860, // Woodline Regular H
+  "bold-tempel-oak": () => 1468, // Woodline Regular Klos (pedestal) — assumed match
 };
 
 /** Round up to the next price ending in 45 or 95. */
