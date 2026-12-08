@@ -431,19 +431,40 @@ function buildBigfootX(L: number, topUnder: number): THREE.Group {
   return g;
 }
 
+// Double X: two heavy 10x10 X-legs side by side (one in front, one behind, staggered along the table) on a shared
+// 118x48 base plate, four top plates — from the catalogue picture and the supplier's Double X (foot 1180x480).
+function buildDoubleX(topUnder: number): THREE.Group {
+  const g = new THREE.Group();
+  const MOUNT = { u: 19, v: 14, t: 0.8 }, BASEP = { len: 118, wid: 48, t: 1.2 }, W = 10, Dp = 10;
+  const zb = BASEP.t + 0.4, zt = topUnder - MOUNT.t, T = 24, B = 16;
+  boxAt(g, txPlate, BASEP.len, BASEP.t, BASEP.wid, 0, 0.4 + BASEP.t / 2, 0);
+  const row = (cx: number, r: number) => [{ top: cx - T, bot: cx + B }, { top: cx + T, bot: cx - B }].forEach((b) => {
+    const dz = zt - zb, du = b.top - b.bot, len = Math.hypot(dz, du), wh = W / (dz / len);
+    const shape = new THREE.Shape();
+    shape.moveTo(b.bot - wh / 2, zb); shape.lineTo(b.bot + wh / 2, zb); shape.lineTo(b.top + wh / 2, zt); shape.lineTo(b.top - wh / 2, zt); shape.closePath();
+    const eg = new THREE.ExtrudeGeometry(shape, { depth: Dp, bevelEnabled: true, bevelSize: 0.25, bevelThickness: 0.25, bevelSegments: 2, steps: 1 });
+    eg.scale(M, M, M);
+    const mesh = new THREE.Mesh(eg, txSteel);
+    mesh.position.z = (r > 0 ? 0.05 : -Dp - 0.05) * M; mesh.castShadow = mesh.receiveShadow = true; g.add(mesh);
+    boxAt(g, txSteel, MOUNT.u, MOUNT.t, MOUNT.v, b.top, zt + MOUNT.t / 2, r > 0 ? Dp / 2 + 0.05 : -Dp / 2 - 0.05);
+  });
+  row(-22, -1); row(22, 1);
+  return g;
+}
+
 // Long-strut spiders (Rex Long): a centre strut with a splayed four-legged hub at each end. `foot` = overall
 // length over the feet, `wide` = overall width over the feet (supplier sizes).
 interface RexLongSpec { foot: number; wide: number; strut: "flat" | "tube" | "round"; r: number }
 function rexLongSpec(id: string, L: number): RexLongSpec {
   if (id === "ul-spider-long") return { foot: 150, wide: 70, strut: "flat", r: 4 };
-  if (id === "ul-3d-spider-long") return { foot: 190, wide: 90, strut: "tube", r: 2.2 };
+  if (id === "ul-3d-spider-long") return { foot: 190, wide: 90, strut: "tube", r: 3 };
   const sizes: [number, number][] = [[180, 146], [200, 172], [240, 196], [260, 212], [300, 246]];
   return { foot: (sizes.find(([top]) => L <= top) ?? sizes[4])[1], wide: 70, strut: "round", r: 3.2 };
 }
 function buildRexLong(id: string, L: number, topUnder: number): THREE.Group {
   const sp = rexLongSpec(id, L), g = new THREE.Group();
   const PL = { x: 17, z: 10, t: 0.6 }, hu = topUnder - PL.t, hn = 0.5 * hu;
-  const foot = Math.min(sp.foot, L - 40), S = foot / 2 - 14, rod = id === "ul-3d-spider-long" ? 1.1 : id === "ul-spider-long" ? 2 : sp.r;
+  const foot = Math.min(sp.foot, L - 40), S = foot / 2 - 14, rod = id === "ul-3d-spider-long" ? 1.9 : id === "ul-spider-long" ? 2 : sp.r;
   boxAt(g, starSteel, 2 * S, sp.strut === "flat" ? 8 : sp.r * 2, sp.strut === "flat" ? 3 : sp.r * 2, 0, hn, 0);
   [-1, 1].forEach((e) => [-1, 1].forEach((z) => {
     const node = [e * S, hn, 0], plate = [e * (S + 6), hu, z * 22], feet = [e * (S + 14), 0.5, z * sp.wide / 2];
@@ -531,6 +552,7 @@ function buildSharedLeg(id: string | null, L: number, topUnder: number, kit: Oak
   if (id && FRAMES[id]) return buildEndFrame(FRAMES[id], L, topUnder, kit.mat);
   if (id === "light-spider-compact-steel") return buildCompactSpider(starSteel, topUnder, false);
   if (id === "light-spider-slim-oak-compact") return buildCompactSpider(kit.mat, topUnder, true);
+  if (id === "double-x") return buildDoubleX(topUnder);
   if (id === "bold-center-x") return buildBigfootX(L, topUnder);
   if (id === "ul-spider-long" || id === "ul-3d-spider-long" || id === "light-spider-round-bar-steel") return buildRexLong(id, L, topUnder);
   if (id === "conference-adjust") return buildConferenceFrame(L, topUnder);
@@ -1184,11 +1206,11 @@ export const MODEL_FACTORIES: Record<string, (env: THREE.Texture | null) => Prom
   "the-haughmond": createHaughmond,
 };
 /** Catalogue leg ids each 3D model can show (any other leg keeps the default base and shows a note). */
-const CATALOGUE_LEGS = [...FRAME_IDS, "bold-center-x", "ul-spider-long", "ul-3d-spider-long", "light-spider-round-bar-steel", "conference-adjust"];
+const CATALOGUE_LEGS = [...FRAME_IDS, "double-x", "bold-center-x", "ul-spider-long", "ul-3d-spider-long", "light-spider-round-bar-steel", "conference-adjust"];
 export const MODEL_LEGS: Record<string, string[]> = {
   "the-mynd": ["mynd-pedestal", ...ROUND_LEGS],
   "the-caradoc": ["bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
-  "the-lawley": ["light-spider-slim-steel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180", "light-spider-steel", "bold-center-double-x", "light-spider-compact-steel", "light-spider-slim-oak-compact"],
+  "the-lawley": ["light-spider-slim-steel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180", "light-spider-steel", "double-x"],
   "the-wrekin": ["bold-spider-steel", "light-spider-slim-steel", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
   "the-ragleth": ["light-spider-oak-140", "light-spider-oak-180", "bold-center-double-x", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
   "the-haughmond": ["haughmond-trestle", "haughmond-metal-u", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
