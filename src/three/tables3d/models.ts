@@ -329,7 +329,7 @@ function buildOakSpider(mat: THREE.MeshStandardMaterial, topUnder: number, rx: n
 // ---- Catalogue end-frame legs (one at each end of the table), shaped from the catalogue photos ----
 // Every frame is 78cm across (the supplier's 780mm mounting plate, 17cm deep) unless stated, stands under
 // the top with the plate's outer edge ~20cm in from the end, and runs from the floor to the plate.
-type FrameShape = "U" | "trapez" | "A" | "H" | "X" | "X3d" | "butterfly" | "quattro" | "lightQuattro";
+type FrameShape = "U" | "trapez" | "A" | "H" | "X" | "quattro" | "lightQuattro";
 interface FrameSpec {
   shape: FrameShape;
   /** bar thickness seen from the end (cm) and bar depth along the table (cm) */
@@ -344,8 +344,6 @@ const FRAMES: Record<string, FrameSpec> = {
   "ul-u": { shape: "U", t: 2, d: 10 },
   "ul-trapez": { shape: "trapez", t: 2, d: 10, bot: 95, top: 78 },
   "ul-x": { shape: "X", t: 2, d: 10 },
-  "ul-3d-x": { shape: "X3d", t: 1.2, d: 10 },
-  "ul-3d-butterfly": { shape: "butterfly", t: 2, d: 2 },
   "ul-3d-quattro": { shape: "quattro", t: 1, d: 10 },
   "light-x-steel": { shape: "X", t: 4, d: 10 },
   "light-quattro": { shape: "lightQuattro", t: 5, d: 8 },
@@ -360,7 +358,8 @@ const FRAMES: Record<string, FrameSpec> = {
   "bold-a-oak": { shape: "A", t: 12, d: 12, oak: true, bot: 88, top: 52, cross: 0.3 },
   "bold-h-oak": { shape: "H", t: 12, d: 12, oak: true, bot: 88, top: 88, cross: 0.38 },
 };
-const FRAME_IDS = Object.keys(FRAMES);
+// Ultra Light 3D X and 3D Butterfly are built from their own photos (see build3dXFrame / buildButterflyFrame below).
+const FRAME_IDS = [...Object.keys(FRAMES), "ul-3d-x", "ul-3d-butterfly"];
 function frameBar(g: THREE.Group, mat: THREE.Material, x: number, a: Pt, b: Pt, t: number, d: number, H: number) {
   // a / b = [z, y] of the bar centre at its top and bottom (y is implied by H and the floor)
   const up = [x, H, a[0] + (a[0] === b[0] ? 0.001 : 0)], lo = [x, 0, b[0]];
@@ -379,6 +378,96 @@ function rodBetween(g: THREE.Group, mat: THREE.Material, a: number[], b: number[
   m.position.copy(A.clone().add(B).multiplyScalar(0.5));
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
   m.castShadow = true; m.receiveShadow = true; g.add(m);
+}
+// ---- Ultra Light 3D X and 3D Butterfly: fitted to the supplier photos (camera + silhouette fit) ----
+/** A flat strip following a smooth centre line (points from the plate down to the floor), cut flat at both ends. */
+function sweepStrip(g: THREE.Group, c: number[][], D: number, T: number) {
+  const rings: THREE.Vector3[][] = [];
+  c.forEach((p, i) => {
+    const a = new THREE.Vector3(...(c[Math.max(0, i - 1)] as [number, number, number]));
+    const b = new THREE.Vector3(...(c[Math.min(c.length - 1, i + 1)] as [number, number, number]));
+    const d = b.sub(a).normalize();
+    const w = new THREE.Vector3(1, 0, 0); w.sub(d.clone().multiplyScalar(w.dot(d))).normalize();
+    const v = new THREE.Vector3().crossVectors(d, w);
+    const ring: THREE.Vector3[] = [];
+    ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as Pt[]).forEach(([su, sv]) => {
+      const off = w.clone().multiplyScalar((su * D) / 2).add(v.clone().multiplyScalar((sv * T) / 2));
+      ring.push(new THREE.Vector3(p[0], p[1], p[2]).add(off).sub(d.clone().multiplyScalar(off.y / d.y)));
+    });
+    rings.push(ring);
+  });
+  const pos: number[] = [];
+  const tri = (a: THREE.Vector3, b: THREE.Vector3, cc: THREE.Vector3) => [a, b, cc].forEach((q) => pos.push(q.x * M, q.y * M, q.z * M));
+  const quad = (a: THREE.Vector3, b: THREE.Vector3, cc: THREE.Vector3, d: THREE.Vector3) => { tri(a, b, cc); tri(a, cc, d); };
+  for (let i = 0; i < rings.length - 1; i++) for (let k = 0; k < 4; k++) quad(rings[i][k], rings[i][(k + 1) % 4], rings[i + 1][(k + 1) % 4], rings[i + 1][k]);
+  const r0 = rings[0], r1 = rings[rings.length - 1];
+  quad(r0[0], r0[1], r0[2], r0[3]); quad(r1[3], r1[2], r1[1], r1[0]);
+  const m = new THREE.Mesh(geo(pos, null, null), starSteel); m.castShadow = m.receiveShadow = true; g.add(m);
+}
+/** Triangular gusset plate: right angle at the plate, hypotenuse down along the bar. */
+function gussetPlate(g: THREE.Group, x: number, z0: number, dir: number, leg: number, depth: number, y: number) {
+  const A = [z0, y], B = [z0 + dir * leg, y], C = [z0 + dir * leg, y - leg];
+  const pts = [A, B, C].flatMap(([z, yy]) => [[x - depth / 2, yy, z], [x + depth / 2, yy, z]]);
+  const idx = [0, 2, 4, 1, 5, 3, 0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4, 4, 5, 1, 4, 1, 0];
+  const pos: number[] = [];
+  idx.forEach((i) => pos.push(pts[i][0] * M, pts[i][1] * M, pts[i][2] * M));
+  const m = new THREE.Mesh(geo(pos, null, null), starSteel); m.castShadow = m.receiveShadow = true; g.add(m);
+}
+/** Square-tube bar between two points in space, cut flat at the lower and upper heights. */
+function tubeBar(g: THREE.Group, a: number[], b: number[], w: number) {
+  const A = a[1] >= b[1] ? [...a] : [...b], B = a[1] >= b[1] ? [...b] : [...a];
+  if (A[2] === B[2]) A[2] += 0.001;
+  const m = new THREE.Mesh(boxBar(A, B, w, w, B[1], A[1]), starSteel);
+  m.castShadow = m.receiveShadow = true; g.add(m);
+}
+/** One end frame of the Ultra Light 3D X: each diagonal is a pair of flat strips 9.7 x 1.6cm that open out under the plate
+ *  (the inner one is fixed through a triangular gusset) and close in steadily to one point on the floor. 89 x 17cm plate. */
+function build3dXFrame(topUnder: number): THREE.Group {
+  const g = new THREE.Group();
+  const PL = { x: 17, z: 89, t: 0.8 }, D = 9.7, T = 1.6, Hu = topUnder - PL.t;
+  const outer = { x: -7, z: 37.2 }, inner = { x: 2.5, z: 26.7 }, foot = { x: 3, z: 38.5 };
+  [-1, 1].forEach((s) => {
+    const o: number[][] = [], n: number[][] = [];
+    for (let i = 0; i <= 28; i++) {
+      const t = 1 - i / 28, y = Hu * t;
+      const zo = -s * outer.z + s * (foot.z + outer.z) * (1 - t);
+      o.push([outer.x + (foot.x - outer.x) * (1 - t), y, zo]);
+      n.push([foot.x + (inner.x - foot.x) * t, y, zo + s * (outer.z - inner.z) * t]);
+    }
+    sweepStrip(g, o, D, T); sweepStrip(g, n, D, T);
+    gussetPlate(g, inner.x, -s * inner.z + s * 1.2, s, 5, D, Hu);
+  });
+  boxAt(g, starSteel, PL.x, PL.t, PL.z, 0, topUnder - PL.t / 2, 0);
+  return g;
+}
+/** One end frame of the Ultra Light 3D Butterfly (20x20mm tube, 74 x 13.6cm plate): a short hub under the plate, a Y of short arms,
+ *  a long arm each side and, each side, two bars to a foot that leans out in front of the hub. Symmetric across the table. */
+function buildButterflyFrame(topUnder: number): THREE.Group {
+  const g = new THREE.Group();
+  const PL = { x: 13.6, z: 74, t: 0.6 }, Hu = topUnder - PL.t, k = Hu / 71.9, T = 2, LEAN = 12;
+  const hubLo = 50.8 * k, hubHi = 67.9 * k;
+  boxAt(g, starSteel, 3.6, hubHi - hubLo, 1.9, 0, (hubLo + hubHi) / 2, -1);
+  boxAt(g, starSteel, 3.6, hubHi - hubLo, 1.9, 0, (hubLo + hubHi) / 2, 1);
+  [-1, 1].forEach((s) => {
+    tubeBar(g, [0, hubHi, s * 0.5], [0, Hu, s * 8.1], T);
+    tubeBar(g, [0, 58.8 * k, s * 2], [0, Hu, s * 28], T);
+    tubeBar(g, [0, hubLo, s * 0.5], [-LEAN, 0.4, s * 45.2], T);
+    tubeBar(g, [0, 61.4 * k, s * 7.2], [-LEAN, 0.4, s * 45.2], T);
+    boxAt(g, starSteel, 4, 0.8, 4, -LEAN, 0.4, s * 45.2);
+  });
+  boxAt(g, starSteel, PL.x, PL.t, PL.z, 0, topUnder - PL.t / 2, 0);
+  return g;
+}
+/** Place one of the two frames at each end of the table; the butterfly's feet lean away from the table's centre. */
+function build3dEnds(L: number, topUnder: number, make: (topUnder: number) => THREE.Group): THREE.Group {
+  const g = new THREE.Group();
+  [-1, 1].forEach((e) => {
+    const f = make(topUnder);
+    f.position.x = e * (L / 2 - 28) * M;
+    if (e > 0) f.rotation.y = Math.PI;
+    g.add(f);
+  });
+  return g;
 }
 function buildEndFrame(sp: FrameSpec, L: number, topUnder: number, woodMat: THREE.Material): THREE.Group {
   const PL = { x: 17, z: 78, t: 0.6 }, INSET = 28;
@@ -406,23 +495,11 @@ function buildEndFrame(sp: FrameSpec, L: number, topUnder: number, woodMat: THRE
         const ta = 15 * (bot / 78), tb = 30 * (bot / 78);
         bar(x0, -ta, tb); bar(x0 + 0.05, ta, -tb); plate(); break;
       }
-      case "X3d": {
-        [-1, 1].forEach((o) => { bar(x0, -16 + 2.5 * o, 28 + 5 * o); bar(x0 + 0.05, 16 + 2.5 * o, -28 + 5 * o); });
-        plate(); break;
-      }
       case "quattro":
         [-1, 1].forEach((s) => { bar(x0, s * 32.4, s * 35.5); bar(x0 + 0.05, s * 20.3, s * 35.5); });
         plate(); break;
       case "lightQuattro":
         bar(x0, 29.5, 36.5); bar(x0, -29.5, -36.5); plate(); break;
-      case "butterfly": {
-        const hubY = 0.6 * H;
-        [-1, 1].forEach((s) => {
-          rodBetween(g, starSteel, [x0, hubY, 0], [x0, H, s * 31], 1);
-          [-3, 3].forEach((o) => rodBetween(g, starSteel, [x0, hubY, 0], [x0 + o, 0.5, s * 27], 1));
-        });
-        plate(); break;
-      }
     }
   });
   return g;
@@ -536,6 +613,8 @@ function buildSharedLeg(id: string | null, L: number, topUnder: number, kit: Oak
   // Light Spider (Steel): the same frame as the oak Light Spider (same bars, rails and proportions), in black steel.
   if (id === "light-spider-steel") return buildOakSpider(starSteel, topUnder, steelSpiderReach(L, topUnder));
   if (id && OAK_SPIDERS.includes(id)) return buildOakSpider(kit.mat, topUnder, oakSpiderReach(id, L, topUnder));
+  if (id === "ul-3d-x") return build3dEnds(L, topUnder, build3dXFrame);
+  if (id === "ul-3d-butterfly") return build3dEnds(L, topUnder, buildButterflyFrame);
   if (id && FRAMES[id]) return buildEndFrame(FRAMES[id], L, topUnder, kit.mat);
   if (id === "light-spider-compact-steel") return buildCompactSpider(starSteel, topUnder, false);
   if (id === "light-spider-slim-oak-compact") return buildCompactSpider(kit.mat, topUnder, true);
