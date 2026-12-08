@@ -287,7 +287,7 @@ function oakSpiderReach(legId: string | null, L: number, topUnder: number): numb
 /** Light Spider (Steel): the catalogue's 140 / 180cm is the overall footprint, feet included (so a 140 frame on a 160cm
  *  top leaves ~10cm clear at each end). Same bars as the oak spider, scaled so the feet end at half that length. */
 function steelSpiderReach(L: number, topUnder: number): number {
-  const BARW = 16, half = L >= 240 ? 90 : 70;
+  const BARW = 16, half = L >= 260 ? 90 : 70;
   const reachOut = (x: number) => x + (BARW / 2) * (Math.hypot(2 * x, topUnder) / topUnder);
   let r = half;
   while (r > 20 && (reachOut(r) > half || reachOut(r) > L / 2 - 3)) r -= 0.25;
