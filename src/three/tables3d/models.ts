@@ -792,6 +792,128 @@ export async function createLawley(): Promise<TableModel> {
 }
 
 // =====================================================================================
+// THE SHIRE — solid oak oval, straight edge, open steel barrel leg (barrel to 240cm; every oval leg fits)
+// =====================================================================================
+/** Barrel (open) leg: an oval cone, base 100 x 55cm, tapering to 76 x 42 under the top, with an oval window straight through it. */
+const BARREL = { a0: 50, b0: 27.5, a1: 38, b1: 21, p: 0.85, hole: { cy: 0.47, a: 25, b: 14.5, rot: 22 } };
+export async function createShire(): Promise<TableModel> {
+  const D = { height: 75, topT: 4 }; // the top is 100cm wide at 160-180cm, 110cm at 200-240cm, 120cm from 260cm
+  // Calibration of the top photo for the shared finish tint (the same measurement the Mynd uses for its own photo).
+  const PH = { top: [0.6756, 0.4981, 0.3474], topCv: 0.1322 };
+  const MP = myndFinishes.photo;
+  const [tex, edgeTex, spider] = await Promise.all([loadTex(`${BASE}/shire/top.jpg`, false), loadTex(`${BASE}/shire/edge.jpg`, false), loadOakSpider()]);
+  edgeTex.wrapS = THREE.RepeatWrapping;
+  const topMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+  const underMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, side: THREE.DoubleSide });
+  const edgeMat = new THREE.MeshBasicMaterial({ map: edgeTex, side: THREE.DoubleSide });
+  const topTint = makeTint(), edgeTint = makeTint();
+  tintable(topMat, topTint, "shire-tint"); tintable(underMat, topTint, "shire-tint"); tintable(edgeMat, edgeTint, "shire-tint");
+  const barrelMat = new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: 0.72, metalness: 0.05, side: THREE.DoubleSide });
+
+  /** True ellipse, square edge. The photo's ellipse rim is slightly feathered, so the cap UVs map a little inside it. */
+  function buildTop(L: number): THREE.Group {
+    const g = new THREE.Group();
+    const a = L / 200, b = (L > 240 ? 120 : L >= 200 ? 110 : 100) / 200, t = D.topT / 100, N = 220, INS = 0.94;
+    const ring = (y: number) => Array.from({ length: N }, (_, i) => { const th = (i / N) * Math.PI * 2; return [a * Math.cos(th), y, b * Math.sin(th)]; });
+    const cap = (y: number, up: boolean, mat: THREE.Material) => {
+      const pts = ring(y), pos: number[] = [0, y, 0], uv: number[] = [0.5, 0.5], idx: number[] = [];
+      pts.forEach((p) => { pos.push(p[0], p[1], p[2]); uv.push(0.5 + (p[0] / (2 * a)) * INS, up ? 0.5 - (p[2] / (2 * b)) * INS : 0.5 + (p[2] / (2 * b)) * INS); });
+      for (let i = 0; i < N; i++) { const i1 = 1 + i, i2 = 1 + ((i + 1) % N); if (up) idx.push(0, i2, i1); else idx.push(0, i1, i2); }
+      const m = new THREE.Mesh(geo(pos, uv, idx), mat);
+      m.geometry.computeVertexNormals(); m.castShadow = true; g.add(m);
+    };
+    cap(t / 2, true, topMat);
+    cap(-t / 2, false, underMat);
+    const top = ring(t / 2), bot = ring(-t / 2), pos: number[] = [], uv: number[] = [], idx: number[] = [];
+    let s = 0;
+    for (let i = 0; i <= N; i++) {
+      const p = top[i % N], q = bot[i % N];
+      if (i > 0) { const pp = top[(i - 1) % N]; s += Math.hypot(p[0] - pp[0], p[2] - pp[2]); }
+      pos.push(p[0], p[1], p[2], q[0], q[1], q[2]);
+      uv.push(s / 1.9, 1, s / 1.9, 0);
+    }
+    for (let i = 0; i < N; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+    const e = new THREE.Mesh(geo(pos, uv, idx), edgeMat);
+    e.geometry.computeVertexNormals();
+    g.add(e);
+    g.position.y = (D.height - D.topT / 2) * M;
+    return g;
+  }
+
+  function buildBarrel(): THREE.Group {
+    const g = new THREE.Group();
+    const H = D.height - D.topT, { a0, b0, a1, b1, p, hole: h } = BARREL;
+    const halfLen = (y: number) => a1 + (a0 - a1) * Math.pow(1 - y / H, p);
+    const halfDep = (y: number) => b1 + (b0 - b1) * Math.pow(1 - y / H, p);
+    const NR = 48, NU = 160, pos: number[] = [], idx: number[] = [];
+    for (let r = 0; r <= NR; r++) {
+      const y = (H * r) / NR, a = halfLen(y), b = halfDep(y);
+      for (let u = 0; u < NU; u++) { const th = (u / NU) * Math.PI * 2; pos.push(a * Math.cos(th) * M, y * M, b * Math.sin(th) * M); }
+    }
+    for (let r = 0; r < NR; r++) for (let u = 0; u < NU; u++) {
+      const i0 = r * NU + u, i1 = r * NU + ((u + 1) % NU), j0 = (r + 1) * NU + u, j1 = (r + 1) * NU + ((u + 1) % NU);
+      idx.push(i0, j0, i1, i1, j0, j1);
+    }
+    const geom = geo(pos, null, idx);
+    geom.computeVertexNormals();
+    // The window is cut by discarding the fragments whose (x, y) fall inside the oval, front and back.
+    const hc = (h.rot * Math.PI) / 180, hy = h.cy * H;
+    const mat = barrelMat.clone();
+    mat.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace("void main() {", "varying vec3 vLocal;\nvoid main() {").replace("#include <begin_vertex>", "#include <begin_vertex>\nvLocal = position;");
+      shader.fragmentShader = shader.fragmentShader.replace("void main() {", `varying vec3 vLocal;\nvoid main() {\n  { float dx = vLocal.x*100.0, dy = vLocal.y*100.0 - ${hy.toFixed(3)}; float c = ${Math.cos(hc).toFixed(5)}, s = ${Math.sin(hc).toFixed(5)};\n    float u = (dx*c + dy*s)/${h.a.toFixed(3)}, v = (-dx*s + dy*c)/${h.b.toFixed(3)}; if (u*u + v*v < 1.0) discard; }`);
+    };
+    mat.customProgramCacheKey = () => "shire-barrel-hole";
+    const body = new THREE.Mesh(geom, mat); body.castShadow = true; g.add(body);
+    // inside wall of the window
+    const NW = 96, wp: number[] = [], wi: number[] = [];
+    for (let i = 0; i <= NW; i++) {
+      const th = (i / NW) * Math.PI * 2, lx = h.a * Math.cos(th), ly = h.b * Math.sin(th);
+      const x = lx * Math.cos(hc) - ly * Math.sin(hc), y = hy + lx * Math.sin(hc) + ly * Math.cos(hc);
+      const z = halfDep(y) * Math.sqrt(Math.max(0, 1 - (x / halfLen(y)) ** 2));
+      wp.push(x * M, y * M, z * M, x * M, y * M, -z * M);
+    }
+    for (let i = 0; i < NW; i++) { const k = i * 2; wi.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+    const wg = geo(wp, null, wi);
+    wg.computeVertexNormals();
+    g.add(new THREE.Mesh(wg, barrelMat));
+    return g;
+  }
+
+  const group = new THREE.Group();
+  let top: THREE.Group | null = null, leg: THREE.Group | null = null, legId: string | null = "shire-barrel";
+  return {
+    group,
+    home: { az: -24, el: 13 },
+    setLength(L) {
+      if (leg) { group.remove(leg); disposeGroup(leg); }
+      const hu = D.height - D.topT;
+      leg = (legId === "shire-barrel" ? buildBarrel() : buildSharedLeg(legId, L, hu, spider)) ?? buildBarrel();
+      group.add(leg);
+      if (top) { group.remove(top); disposeGroup(top); }
+      top = buildTop(L); group.add(top);
+    },
+    setLeg(id) { legId = id; },
+    setLegFinish(id) {
+      spider.setFinish(id);
+      const white = id === "steel-white";
+      barrelMat.color.set(white ? 0xe9e7e2 : 0x1c1c1e);
+      barrelMat.roughness = white ? 0.6 : 0.72;
+      // the body uses a clone (for the window cut-out), so recolour it too
+      leg?.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m && m !== barrelMat && m.customProgramCacheKey?.() === "shire-barrel-hole") { m.color.copy(barrelMat.color); m.roughness = barrelMat.roughness; } });
+    },
+    setTopFinish(id) {
+      const f = (id && (myndFinishes.finishes as Record<string, { lin: number[]; cv: number }>)[id]) || null;
+      if (!f) { [topTint, edgeTint].forEach((t) => { t.A.set(1, 1, 1); t.B.set(0, 0, 0); }); return; }
+      setTint(topTint, f.lin, PH.top, Math.min(2, Math.max(0.3, f.cv / PH.topCv)));
+      // the edge keeps its own darker, end-grain look relative to the top
+      setTint(edgeTint, f.lin.map((v, i) => v * (MP.edge[i] / MP.top[i])), MP.edge, Math.min(2, Math.max(0.3, f.cv / MP.topCv)));
+    },
+    dispose() { disposeGroup(group); tex.dispose(); edgeTex.dispose(); spider.dispose(); [topMat, underMat, edgeMat, barrelMat].forEach((m) => m.dispose()); },
+  };
+}
+
+// =====================================================================================
 // THE WREKIN — solid oak plank, steel star base (standard leg 160–220, longer leg 240–300)
 // =====================================================================================
 export async function createWrekin(): Promise<TableModel> {
@@ -1292,6 +1414,7 @@ export const MODEL_FACTORIES: Record<string, (env: THREE.Texture | null) => Prom
   "the-mynd": createMynd,
   "the-caradoc": createCaradoc,
   "the-lawley": createLawley,
+  "the-shire": createShire,
   "the-wrekin": createWrekin,
   "the-ragleth": createRagleth,
   "the-haughmond": createHaughmond,
@@ -1302,6 +1425,7 @@ export const MODEL_LEGS: Record<string, string[]> = {
   "the-mynd": ["mynd-pedestal", ...ROUND_LEGS],
   "the-caradoc": ["bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
   "the-lawley": ["light-spider-slim-steel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180", "light-spider-steel", "bold-center-x"],
+  "the-shire": ["shire-barrel", "light-spider-slim-steel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180", "light-spider-steel", "bold-center-x"],
   "the-wrekin": ["bold-spider-steel", "light-spider-slim-steel", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
   "the-ragleth": ["light-spider-oak-140", "light-spider-oak-180", "bold-center-double-x", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
   "the-haughmond": ["haughmond-trestle", "haughmond-metal-u", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],

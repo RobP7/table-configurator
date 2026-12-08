@@ -93,6 +93,21 @@ export const RANGE_PRICING: Record<string, RangePricing> = {
       { length: 280, top: 2261.95, leg: 724 },
     ],
   },
+  "the-shire": {
+    adjustment: 0,
+    fromPrice: 2145, // no website price yet: the price-list formula for the smallest size
+    rows: [
+      // 160 / 180 are not in the supplier list: tops estimated at the supplier's ~£594 per m² (100cm wide)
+      { length: 160, top: 950.4, leg: 1160 },
+      { length: 180, top: 1069.2, leg: 1160 },
+      { length: 200, top: 1306.19, leg: 1160 },
+      { length: 220, top: 1433.63, leg: 1160 },
+      { length: 240, top: 1553.98, leg: 1160 },
+      { length: 260, top: 1823.01, leg: 848 },
+      { length: 280, top: 1961.06, leg: 848 },
+      { length: 300, top: 2074.34, leg: 848 },
+    ],
+  },
   "the-mynd": {
     adjustment: -0.05,
     fromPrice: 1745,
@@ -110,6 +125,7 @@ const LEG_PRICES: Record<string, (lengthCm: number) => number> = {
   "haughmond-trestle": () => 1468, // Woodline Regular Klos (pedestal)
   "bold-spider-steel": () => 724, // Ironline Rex Regular (the Wrekin's base)
   "light-spider-slim-steel": () => 724, // Ironline Rex Fantasy (the Lawley's base)
+  "shire-barrel": () => 1160, // Ironline Barrel Open (1000 x 550 base)
   "mynd-pedestal": () => 1100, // Ironline Barrel Hourglass
   // Ironline Bigfoot X: 1400-1800 tops, 2000-2400 tops, then the Double X for 2600+
   "bold-center-double-x": (l) => (l <= 180 ? 724 : l <= 240 ? 772 : 848),
