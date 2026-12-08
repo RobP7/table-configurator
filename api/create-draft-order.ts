@@ -133,7 +133,7 @@ const SIZES: SizeOption[] = [
 
 const TOP_RANGES: TopRangeOption[] = [
   { id: "the-mynd", label: "The Mynd", shapeId: "round" },
-  { id: "the-caradoc", label: "The Caradoc - Live Edge", shapeId: "rectangular" },
+  { id: "the-caradoc", label: "The Caradoc", shapeId: "rectangular" },
   { id: "the-haughmond", label: "The Haughmond", shapeId: "rectangular" },
   { id: "the-wrekin", label: "The Wrekin", shapeId: "rectangular" },
   { id: "the-lawley", label: "The Lawley", shapeId: "oval" },
@@ -303,14 +303,6 @@ const LEG_STYLES: LegStyleOption[] = [
     priceModifier: 0,
   },
   {
-    id: "double-x",
-    label: "Double X",
-    material: "steel",
-    compatibleShapes: ["rectangular", "oval"],
-    compatibleFinishes: STEEL_LEG_FINISH_IDS,
-    priceModifier: 0,
-  },
-  {
     id: "ul-u",
     label: "Ultra Light U",
     material: "steel",
@@ -475,7 +467,7 @@ const LEG_STYLES: LegStyleOption[] = [
     id: "bold-center-x",
     label: "Bold Center X",
     material: "steel",
-    compatibleShapes: ["rectangular"],
+    compatibleShapes: ["rectangular", "oval"],
     tableLengthRange: [140, 240],
     compatibleFinishes: STEEL_LEG_FINISH_IDS,
     priceModifier: 0,
@@ -716,7 +708,6 @@ const LEG_PRICES: Record<string, (lengthCm: number) => number> = {
   "mynd-pedestal": () => 1100, // Ironline Barrel Hourglass
   // Ironline Bigfoot X: 1400-1800 tops, 2000-2400 tops, then the Double X for 2600+
   "bold-center-double-x": (l) => (l <= 180 ? 724 : l <= 240 ? 772 : 848),
-  "double-x": () => 848, // Ironline Bigfoot Double X
   // Woodline Rex Fineline: 2000-2400 tops, 2600-3000 tops (both the 140 and 180 frames follow the top)
   "light-spider-oak-140": (l) => (l <= 240 ? 1352 : 1580),
   "light-spider-oak-180": (l) => (l <= 240 ? 1352 : 1580),

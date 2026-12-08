@@ -113,7 +113,6 @@ const LEG_PRICES: Record<string, (lengthCm: number) => number> = {
   "mynd-pedestal": () => 1100, // Ironline Barrel Hourglass
   // Ironline Bigfoot X: 1400-1800 tops, 2000-2400 tops, then the Double X for 2600+
   "bold-center-double-x": (l) => (l <= 180 ? 724 : l <= 240 ? 772 : 848),
-  "double-x": () => 848, // Ironline Bigfoot Double X
   // Woodline Rex Fineline: 2000-2400 tops, 2600-3000 tops (both the 140 and 180 frames follow the top)
   "light-spider-oak-140": (l) => (l <= 240 ? 1352 : 1580),
   "light-spider-oak-180": (l) => (l <= 240 ? 1352 : 1580),

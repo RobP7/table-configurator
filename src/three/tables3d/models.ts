@@ -431,27 +431,6 @@ function buildBigfootX(L: number, topUnder: number): THREE.Group {
   return g;
 }
 
-// Double X: two heavy 10x10 X-legs side by side (one in front, one behind, staggered along the table) on a shared
-// 118x48 base plate, four top plates — from the catalogue picture and the supplier's Double X (foot 1180x480).
-function buildDoubleX(topUnder: number): THREE.Group {
-  const g = new THREE.Group();
-  const MOUNT = { u: 19, v: 14, t: 0.8 }, BASEP = { len: 118, wid: 48, t: 1.2 }, W = 10, Dp = 10;
-  const zb = BASEP.t + 0.4, zt = topUnder - MOUNT.t, T = 24, B = 16;
-  boxAt(g, txPlate, BASEP.len, BASEP.t, BASEP.wid, 0, 0.4 + BASEP.t / 2, 0);
-  const row = (cx: number, r: number) => [{ top: cx - T, bot: cx + B }, { top: cx + T, bot: cx - B }].forEach((b) => {
-    const dz = zt - zb, du = b.top - b.bot, len = Math.hypot(dz, du), wh = W / (dz / len);
-    const shape = new THREE.Shape();
-    shape.moveTo(b.bot - wh / 2, zb); shape.lineTo(b.bot + wh / 2, zb); shape.lineTo(b.top + wh / 2, zt); shape.lineTo(b.top - wh / 2, zt); shape.closePath();
-    const eg = new THREE.ExtrudeGeometry(shape, { depth: Dp, bevelEnabled: true, bevelSize: 0.25, bevelThickness: 0.25, bevelSegments: 2, steps: 1 });
-    eg.scale(M, M, M);
-    const mesh = new THREE.Mesh(eg, txSteel);
-    mesh.position.z = (r > 0 ? 0.05 : -Dp - 0.05) * M; mesh.castShadow = mesh.receiveShadow = true; g.add(mesh);
-    boxAt(g, txSteel, MOUNT.u, MOUNT.t, MOUNT.v, b.top, zt + MOUNT.t / 2, r > 0 ? Dp / 2 + 0.05 : -Dp / 2 - 0.05);
-  });
-  row(-22, -1); row(22, 1);
-  return g;
-}
-
 // Long-strut spiders (Rex Long): a centre strut with a splayed four-legged hub at each end. `foot` = overall
 // length over the feet, `wide` = overall width over the feet (supplier sizes).
 interface RexLongSpec { foot: number; wide: number; strut: "flat" | "tube" | "round"; r: number }
@@ -552,7 +531,6 @@ function buildSharedLeg(id: string | null, L: number, topUnder: number, kit: Oak
   if (id && FRAMES[id]) return buildEndFrame(FRAMES[id], L, topUnder, kit.mat);
   if (id === "light-spider-compact-steel") return buildCompactSpider(starSteel, topUnder, false);
   if (id === "light-spider-slim-oak-compact") return buildCompactSpider(kit.mat, topUnder, true);
-  if (id === "double-x") return buildDoubleX(topUnder);
   if (id === "bold-center-x") return buildBigfootX(L, topUnder);
   if (id === "ul-spider-long" || id === "ul-3d-spider-long" || id === "light-spider-round-bar-steel") return buildRexLong(id, L, topUnder);
   if (id === "conference-adjust") return buildConferenceFrame(L, topUnder);
@@ -1206,11 +1184,11 @@ export const MODEL_FACTORIES: Record<string, (env: THREE.Texture | null) => Prom
   "the-haughmond": createHaughmond,
 };
 /** Catalogue leg ids each 3D model can show (any other leg keeps the default base and shows a note). */
-const CATALOGUE_LEGS = [...FRAME_IDS, "double-x", "bold-center-x", "ul-spider-long", "ul-3d-spider-long", "light-spider-round-bar-steel", "conference-adjust"];
+const CATALOGUE_LEGS = [...FRAME_IDS, "bold-center-x", "ul-spider-long", "ul-3d-spider-long", "light-spider-round-bar-steel", "conference-adjust"];
 export const MODEL_LEGS: Record<string, string[]> = {
   "the-mynd": ["mynd-pedestal", ...ROUND_LEGS],
   "the-caradoc": ["bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
-  "the-lawley": ["light-spider-slim-steel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180", "light-spider-steel", "double-x"],
+  "the-lawley": ["light-spider-slim-steel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180", "light-spider-steel", "bold-center-x"],
   "the-wrekin": ["bold-spider-steel", "light-spider-slim-steel", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
   "the-ragleth": ["light-spider-oak-140", "light-spider-oak-180", "bold-center-double-x", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
   "the-haughmond": ["haughmond-trestle", "haughmond-metal-u", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],

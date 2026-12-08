@@ -223,7 +223,7 @@ export const TOP_RANGES: TopRangeOption[] = [
     id: "the-mynd",
     label: "The Mynd",
     shapeId: "round",
-    description: "Round pedestal dining table on a central tulip base",
+    description: "Solid oak round dining table",
     edgeStyle: "bevel",
     image: "/tops/the-mynd.jpg",
     heroImages: {
@@ -233,9 +233,9 @@ export const TOP_RANGES: TopRangeOption[] = [
   },
   {
     id: "the-caradoc",
-    label: "The Caradoc - Live Edge",
+    label: "The Caradoc",
     shapeId: "rectangular",
-    description: "Rectangular live-edge oak dining table on a triple steel X-base",
+    description: "Rectangular live-edge oak dining table",
     edgeStyle: "tree",
     image: "/tops/the-caradoc.jpg",
     bespokeSizeNote: "Need something longer than 280cm? Larger bespoke sizes are available on request — get in touch.",
@@ -263,7 +263,7 @@ export const TOP_RANGES: TopRangeOption[] = [
     id: "the-haughmond",
     label: "The Haughmond",
     shapeId: "rectangular",
-    description: "Thick rustic plank dining table on wooden trestle or steel U-frame legs",
+    description: "Thick rustic plank dining table",
     edgeStyle: "straight",
     image: "/tops/the-haughmond.jpg",
     // The real wooden trestle is the main leg (and the one modelled in 3D).
@@ -290,7 +290,7 @@ export const TOP_RANGES: TopRangeOption[] = [
     id: "the-wrekin",
     label: "The Wrekin",
     shapeId: "rectangular",
-    description: "Solid oak plank dining table on a black steel star base",
+    description: "Solid oak plank dining table",
     edgeStyle: "straight",
     image: "/tops/the-wrekin.jpg",
     photoGallery: [
@@ -314,7 +314,7 @@ export const TOP_RANGES: TopRangeOption[] = [
     label: "The Lawley",
     shapeId: "oval",
     defaultLegId: "light-spider-slim-steel",
-    description: "Soft organic-oval oak dining table on a black steel star base",
+    description: "Soft organic-oval oak dining table",
     edgeStyle: "pebble",
     image: "/tops/the-lawley.jpg",
     photoGallery: [
@@ -338,7 +338,7 @@ export const TOP_RANGES: TopRangeOption[] = [
     id: "the-ragleth",
     label: "The Ragleth",
     shapeId: "rectangular",
-    description: "Live-edge oak dining table on a solid oak spider base",
+    description: "Live-edge oak dining table with 3 visible lamellas",
     edgeStyle: "tree",
     image: "/tops/the-ragleth.jpg",
     // The base in the photos is the Light Spider (Oak) frame, offered here
@@ -566,19 +566,8 @@ export const LEG_STYLES: LegStyleOption[] = [
     compatibleShapes: ["rectangular"],
     compatibleFinishes: ["steel-bronze-patina", "steel-black", "steel-white"],
     priceModifier: 0,
-    image: "/legs/caradoc-triple-x.jpg",
-    textureImage: "/legs/caradoc-triple-x-texture.jpg",
-  },
-  {
-    id: "double-x",
-    label: "Double X",
-    description: "Two crossed steel X-legs on a shared base plate, 10x10cm",
-    material: "steel",
-    renderStyle: "tripleX",
-    compatibleShapes: ["rectangular", "oval"],
-    compatibleFinishes: STEEL_LEG_FINISH_IDS,
-    priceModifier: 0,
     image: "/legs/bold-center-double-x.jpg",
+    textureImage: "/legs/caradoc-triple-x-texture.jpg",
   },
 
   // --- Original TischDirekt frames (restored from the archive), offered on
@@ -804,7 +793,7 @@ export const LEG_STYLES: LegStyleOption[] = [
     description: "Heavy single X on a base plate, 102/121cm, 10x10cm, 140-240cm tops",
     material: "steel",
     renderStyle: "pedestal",
-    compatibleShapes: ["rectangular"],
+    compatibleShapes: ["rectangular", "oval"],
     tableLengthRange: [140, 240],
     compatibleFinishes: STEEL_LEG_FINISH_IDS,
     priceModifier: 0,
