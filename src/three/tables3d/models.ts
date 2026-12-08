@@ -305,6 +305,8 @@ function buildSharedLeg(id: string | null, L: number, topUnder: number, kit: Oak
   if (id === "haughmond-metal-u" || id === "light-u-steel") return buildUFrame(L, topUnder);
   if (id === "bold-spider-steel") return buildBoldSpider(L, topUnder);
   if (id === "light-spider-slim-steel") return buildSlimSpider(L, topUnder);
+  // Light Spider (Steel): the same frame as the oak Light Spider (same bars, rails and proportions), in black steel.
+  if (id === "light-spider-steel") return buildOakSpider(starSteel, topUnder, oakSpiderReach(null, L, topUnder));
   if (id && OAK_SPIDERS.includes(id)) return buildOakSpider(kit.mat, topUnder, oakSpiderReach(id, L, topUnder));
   return null;
 }
@@ -938,9 +940,9 @@ export const MODEL_FACTORIES: Record<string, (env: THREE.Texture | null) => Prom
 /** Catalogue leg ids each 3D model can show (any other leg keeps the default base and shows a note). */
 export const MODEL_LEGS: Record<string, string[]> = {
   "the-mynd": ["mynd-pedestal"],
-  "the-caradoc": ["bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel"],
-  "the-lawley": ["light-spider-slim-steel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180"],
-  "the-wrekin": ["bold-spider-steel", "light-spider-slim-steel", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "light-u-steel"],
-  "the-ragleth": ["light-spider-oak-140", "light-spider-oak-180", "bold-center-double-x", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel"],
-  "the-haughmond": ["haughmond-trestle", "haughmond-metal-u", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel"],
+  "the-caradoc": ["bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel"],
+  "the-lawley": ["light-spider-slim-steel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180", "light-spider-steel"],
+  "the-wrekin": ["bold-spider-steel", "light-spider-slim-steel", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "light-u-steel", "light-spider-steel"],
+  "the-ragleth": ["light-spider-oak-140", "light-spider-oak-180", "bold-center-double-x", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel"],
+  "the-haughmond": ["haughmond-trestle", "haughmond-metal-u", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel"],
 };
