@@ -313,6 +313,7 @@ export const TOP_RANGES: TopRangeOption[] = [
     id: "the-lawley",
     label: "The Lawley",
     shapeId: "oval",
+    defaultLegId: "light-spider-slim-steel",
     description: "Soft organic-oval oak dining table on a black steel star base",
     edgeStyle: "pebble",
     image: "/tops/the-lawley.jpg",
@@ -324,7 +325,7 @@ export const TOP_RANGES: TopRangeOption[] = [
       "/lawley-real/angle-5.jpg",
     ],
     legGalleries: {
-      "lawley-star": [
+      "light-spider-slim-steel": [
         "/lawley-real/angle-1.jpg",
         "/lawley-real/angle-2.jpg",
         "/lawley-real/angle-3.jpg",
@@ -511,18 +512,6 @@ export const LEG_STYLES: LegStyleOption[] = [
     compatibleFinishes: ["steel-black"],
     priceModifier: 0,
     image: "/legs/haughmond-metal-u.jpg",
-  },
-  {
-    id: "lawley-star",
-    label: "Steel Star Base",
-    description: "Black steel star base with four mounting plates",
-    material: "steel",
-    renderStyle: "spider",
-    compatibleShapes: ["oval"],
-    compatibleRanges: ["the-lawley"],
-    compatibleFinishes: ["steel-black"],
-    priceModifier: 0,
-    image: "/legs/lawley-star.jpg",
   },
   {
     id: "bold-center-double-x",
@@ -892,18 +881,6 @@ export const LEG_STYLES: LegStyleOption[] = [
   },
   // Compact centre frames (spec: round/oval tops) — offered here on the oval
   // only; the round Mynd keeps its own pedestal.
-  {
-    id: "light-spider-compact-steel",
-    label: "Light Spider 90x90 (Steel)",
-    description: "Compact center steel frame, 90x90cm, 15x5cm, round/oval tops",
-    material: "steel",
-    renderStyle: "crossbase",
-    compatibleShapes: ["oval"],
-    compatibleRanges: ["the-lawley"],
-    compatibleFinishes: STEEL_LEG_FINISH_IDS,
-    priceModifier: 0,
-    image: "/legs/light-spider-compact-steel.png",
-  },
   {
     id: "light-spider-slim-oak-compact",
     label: "Light Spider Slim 90x90 (Oak)",

@@ -109,7 +109,7 @@ export const RANGE_PRICING: Record<string, RangePricing> = {
 const LEG_PRICES: Record<string, (lengthCm: number) => number> = {
   "haughmond-trestle": () => 1468, // Woodline Regular Klos (pedestal)
   "bold-spider-steel": () => 724, // Ironline Rex Regular (the Wrekin's base)
-  "lawley-star": () => 724, // Ironline Rex Fantasy
+  "light-spider-slim-steel": () => 724, // Ironline Rex Fantasy (the Lawley's base)
   "mynd-pedestal": () => 1100, // Ironline Barrel Hourglass
   // Ironline Bigfoot X: 1400-1800 tops, 2000-2400 tops, then the Double X for 2600+
   "bold-center-double-x": (l) => (l <= 180 ? 724 : l <= 240 ? 772 : 848),
