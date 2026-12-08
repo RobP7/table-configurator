@@ -527,15 +527,6 @@ const LEG_STYLES: LegStyleOption[] = [
     compatibleFinishes: WOOD_LEG_FINISHES.map((f) => f.id),
     priceModifier: 0,
   },
-  {
-    id: "bold-tempel-oak",
-    label: "Bold Tempel (Oak)",
-    material: "oak",
-    compatibleShapes: ["rectangular"],
-    tableLengthRange: [180, 300],
-    compatibleFinishes: WOOD_LEG_FINISHES.map((f) => f.id),
-    priceModifier: 0,
-  },
 ];
 
 const LEG_FINISHES: LegFinishOption[] = [
@@ -715,7 +706,6 @@ const LEG_PRICES: Record<string, (lengthCm: number) => number> = {
   "bold-x-oak": () => 1008, // Woodline Regular X
   "bold-a-oak": () => 944, // Woodline Regular A
   "bold-h-oak": () => 860, // Woodline Regular H
-  "bold-tempel-oak": () => 1468, // Woodline Regular Klos (pedestal) — assumed match
 };
 
 /** Round up to the next price ending in 45 or 95. */

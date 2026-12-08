@@ -459,22 +459,6 @@ function buildRexLong(id: string, L: number, topUnder: number): THREE.Group {
   return g;
 }
 
-// Bold Tempel (Oak): a turned colonnade-style pedestal under a long top rail, one at each end.
-function buildTempel(woodMat: THREE.Material, L: number, topUnder: number): THREE.Group {
-  const g = new THREE.Group(), RAILT = 3.5, FOOT = 8;
-  // turned column: [radius cm, fraction of the column height]
-  const PROFILE: [number, number][] = [[15, 0], [13, 0.05], [8.5, 0.15], [9, 0.22], [12.5, 0.26], [12.5, 0.32], [8, 0.36], [8, 0.52], [10.5, 0.6], [10.5, 0.66], [8, 0.7], [8.5, 0.78], [11.5, 0.86], [13.5, 0.95], [13.5, 1]];
-  [-1, 1].forEach((e) => {
-    const x0 = e * (L / 2 - 28), hu = topUnder - RAILT, h = hu - FOOT;
-    boxAt(g, woodMat, 18, RAILT, 78, x0, topUnder - RAILT / 2, 0);   // top rail board
-    boxAt(g, woodMat, 16, FOOT, 64, x0, FOOT / 2, 0);                // foot beam
-    boxAt(g, woodMat, 12, 3, 52, x0, FOOT + 1.5, 0);
-    const lathe = new THREE.Mesh(new THREE.LatheGeometry(PROFILE.map(([r, f]) => new THREE.Vector2(r * M, f * h * M)), 36), woodMat);
-    lathe.position.set(x0 * M, (FOOT + 3) * M, 0); lathe.scale.y = (h - 3) / h; lathe.castShadow = lathe.receiveShadow = true; g.add(lathe);
-  });
-  return g;
-}
-
 // Conference Adjust: height-adjustable frame — two U-shaped end legs joined by a rectangular top frame.
 function buildConferenceFrame(L: number, topUnder: number): THREE.Group {
   const g = new THREE.Group(), T = 5, W = 76;
@@ -503,7 +487,6 @@ function buildSharedLeg(id: string | null, L: number, topUnder: number, kit: Oak
   if (id && FRAMES[id]) return buildEndFrame(FRAMES[id], L, topUnder, kit.mat);
   if (id === "bold-center-x") return buildBigfootX(L, topUnder);
   if (id === "ul-spider-long" || id === "ul-3d-spider-long" || id === "light-spider-round-bar-steel") return buildRexLong(id, L, topUnder);
-  if (id === "bold-tempel-oak") return buildTempel(kit.mat, L, topUnder);
   if (id === "conference-adjust") return buildConferenceFrame(L, topUnder);
   return null;
 }
@@ -1135,7 +1118,7 @@ export const MODEL_FACTORIES: Record<string, (env: THREE.Texture | null) => Prom
   "the-haughmond": createHaughmond,
 };
 /** Catalogue leg ids each 3D model can show (any other leg keeps the default base and shows a note). */
-const CATALOGUE_LEGS = [...FRAME_IDS, "bold-center-x", "ul-spider-long", "ul-3d-spider-long", "light-spider-round-bar-steel", "bold-tempel-oak", "conference-adjust"];
+const CATALOGUE_LEGS = [...FRAME_IDS, "bold-center-x", "ul-spider-long", "ul-3d-spider-long", "light-spider-round-bar-steel", "conference-adjust"];
 export const MODEL_LEGS: Record<string, string[]> = {
   "the-mynd": ["mynd-pedestal"],
   "the-caradoc": ["bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],

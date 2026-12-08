@@ -143,7 +143,6 @@ const LEG_PRICES: Record<string, (lengthCm: number) => number> = {
   "bold-x-oak": () => 1008, // Woodline Regular X
   "bold-a-oak": () => 944, // Woodline Regular A
   "bold-h-oak": () => 860, // Woodline Regular H
-  "bold-tempel-oak": () => 1468, // Woodline Regular Klos (pedestal) — assumed match
 };
 
 /** Round up to the next price ending in 45 or 95. */

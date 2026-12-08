@@ -872,18 +872,6 @@ export const LEG_STYLES: LegStyleOption[] = [
     priceModifier: 0,
     image: "/legs/bold-h-oak.png",
   },
-  {
-    id: "bold-tempel-oak",
-    label: "Bold Tempel (Oak)",
-    description: "Colonnade-style solid oak end frames, 78cm, 180-300cm tops",
-    material: "oak",
-    renderStyle: "tempel",
-    compatibleShapes: ["rectangular"],
-    tableLengthRange: [180, 300],
-    compatibleFinishes: WOOD_LEG_FINISHES.map((f) => f.id),
-    priceModifier: 0,
-    image: "/legs/bold-tempel-oak.png",
-  },
   // Compact centre frames (spec: round/oval tops) — offered here on the oval
   // only; the round Mynd keeps its own pedestal.
 ];
