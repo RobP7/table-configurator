@@ -361,7 +361,11 @@ export const TOP_RANGES: TopRangeOption[] = [
     id: "the-shire",
     label: "The Shire",
     shapeId: "oval",
-    description: "Solid oak oval dining table, straight edge",
+    description: "Solid oak oval dining table",
+    edges: [
+      { id: "straight", label: "Straight", description: "Square, flat edge" },
+      { id: "swiss", label: "Swiss", description: "Edge sweeps away underneath" },
+    ],
     edgeStyle: "straight",
     image: "/tops/the-shire.jpg",
     // Opens on its own open steel barrel leg (tops up to 240cm); every oval leg also fits.

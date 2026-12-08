@@ -810,32 +810,44 @@ export async function createShire(): Promise<TableModel> {
   tintable(topMat, topTint, "shire-tint"); tintable(underMat, topTint, "shire-tint"); tintable(edgeMat, edgeTint, "shire-tint");
   const barrelMat = new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: 0.72, metalness: 0.05, side: THREE.DoubleSide });
 
-  /** True ellipse, square edge. The photo's ellipse rim is slightly feathered, so the cap UVs map a little inside it. */
+  /** True ellipse. Straight edge = a plain square-edged slab. Swiss edge = a thin vertical lip, then the underside sweeps in
+   *  to a smaller bottom face (same profile as the Mynd's Swiss edge: lip ~0.7cm, bottom inset ~3cm over the thickness).
+   *  The photo's ellipse rim is slightly feathered, so the cap UVs map a little inside it. */
+  let edge = "straight";
   function buildTop(L: number): THREE.Group {
     const g = new THREE.Group();
     const a = L / 200, b = (L > 240 ? 120 : L >= 200 ? 110 : 100) / 200, t = D.topT / 100, N = 220, INS = 0.94;
-    const ring = (y: number) => Array.from({ length: N }, (_, i) => { const th = (i / N) * Math.PI * 2; return [a * Math.cos(th), y, b * Math.sin(th)]; });
-    const cap = (y: number, up: boolean, mat: THREE.Material) => {
-      const pts = ring(y), pos: number[] = [0, y, 0], uv: number[] = [0.5, 0.5], idx: number[] = [];
+    const swiss = edge === "swiss", LIP = 0.007, INSET = 0.03;
+    const ring = (y: number, k = 0) => Array.from({ length: N }, (_, i) => { const th = (i / N) * Math.PI * 2; return [(a - k) * Math.cos(th), y, (b - k) * Math.sin(th)]; });
+    const cap = (y: number, up: boolean, mat: THREE.Material, k = 0) => {
+      const pts = ring(y, k), pos: number[] = [0, y, 0], uv: number[] = [0.5, 0.5], idx: number[] = [];
       pts.forEach((p) => { pos.push(p[0], p[1], p[2]); uv.push(0.5 + (p[0] / (2 * a)) * INS, up ? 0.5 - (p[2] / (2 * b)) * INS : 0.5 + (p[2] / (2 * b)) * INS); });
       for (let i = 0; i < N; i++) { const i1 = 1 + i, i2 = 1 + ((i + 1) % N); if (up) idx.push(0, i2, i1); else idx.push(0, i1, i2); }
       const m = new THREE.Mesh(geo(pos, uv, idx), mat);
-      m.geometry.computeVertexNormals(); m.castShadow = true; g.add(m);
+      m.castShadow = true; g.add(m);
+    };
+    // a band of edge between two rings (top ring first), UV along the outline
+    const band = (top: number[][], bot: number[][]) => {
+      const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+      let s = 0;
+      for (let i = 0; i <= N; i++) {
+        const p = top[i % N], q = bot[i % N];
+        if (i > 0) { const pp = top[(i - 1) % N]; s += Math.hypot(p[0] - pp[0], p[2] - pp[2]); }
+        pos.push(p[0], p[1], p[2], q[0], q[1], q[2]);
+        uv.push(s / 1.9, 1, s / 1.9, 0);
+      }
+      for (let i = 0; i < N; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+      g.add(new THREE.Mesh(geo(pos, uv, idx), edgeMat));
     };
     cap(t / 2, true, topMat);
-    cap(-t / 2, false, underMat);
-    const top = ring(t / 2), bot = ring(-t / 2), pos: number[] = [], uv: number[] = [], idx: number[] = [];
-    let s = 0;
-    for (let i = 0; i <= N; i++) {
-      const p = top[i % N], q = bot[i % N];
-      if (i > 0) { const pp = top[(i - 1) % N]; s += Math.hypot(p[0] - pp[0], p[2] - pp[2]); }
-      pos.push(p[0], p[1], p[2], q[0], q[1], q[2]);
-      uv.push(s / 1.9, 1, s / 1.9, 0);
+    if (swiss) {
+      band(ring(t / 2), ring(t / 2 - LIP));
+      band(ring(t / 2 - LIP), ring(-t / 2, INSET));
+      cap(-t / 2, false, underMat, INSET);
+    } else {
+      band(ring(t / 2), ring(-t / 2));
+      cap(-t / 2, false, underMat);
     }
-    for (let i = 0; i < N; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
-    const e = new THREE.Mesh(geo(pos, uv, idx), edgeMat);
-    e.geometry.computeVertexNormals();
-    g.add(e);
     g.position.y = (D.height - D.topT / 2) * M;
     return g;
   }
@@ -894,6 +906,7 @@ export async function createShire(): Promise<TableModel> {
       top = buildTop(L); group.add(top);
     },
     setLeg(id) { legId = id; },
+    setEdge(id) { edge = id === "swiss" ? "swiss" : "straight"; },
     setLegFinish(id) {
       spider.setFinish(id);
       const white = id === "steel-white";
