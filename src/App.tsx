@@ -11,7 +11,7 @@ function App() {
   const hasProduct = useConfigStore((s) => !!s.topRangeId);
   const topRangeId = useConfigStore((s) => s.topRangeId);
   const topRange = TOP_RANGES.find((r) => r.id === topRangeId);
-  const { total, legStyle, legFinish, topColor, size } = usePrice();
+  const { total, legStyle, legFinish, topColor, size, edge } = usePrice();
   // Ranges with a real 3D model. Others keep their photo gallery (or the older generic 3D scene).
   const has3D = !!topRangeId && topRangeId in MODEL_FACTORIES;
   const modelLegs = (topRangeId && MODEL_LEGS[topRangeId]) || [];
@@ -49,6 +49,7 @@ function App() {
                   legId={legHasModel ? legStyle!.id : (modelLegs[0] ?? null)}
                   legFinishId={legFinish?.id ?? null}
                   topFinishId={topColor?.id ?? null}
+                  edgeId={edge?.id ?? null}
                   note={note3D}
                 />
               ) : topRange && gallery ? (

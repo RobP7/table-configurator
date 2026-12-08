@@ -21,6 +21,7 @@ export function ConfiguratorPanel() {
     shapeId,
     sizeId,
     topRangeId,
+    edgeId,
     topColorId,
     legStyleId,
     legFinishId,
@@ -28,12 +29,13 @@ export function ConfiguratorPanel() {
     setShape,
     setSize,
     setTopRange,
+    setEdge,
     setTopColor,
     setLegStyle,
     setLegFinish,
     dismissLegChangeNotice,
   } = useConfigStore();
-  const { total, shape, size, topRange, topColor, legStyle, legFinish } = usePrice();
+  const { total, shape, size, topRange, edge, topColor, legStyle, legFinish } = usePrice();
   const [checkoutStatus, setCheckoutStatus] = useState<"idle" | "loading" | "error">("idle");
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
@@ -49,6 +51,7 @@ export function ConfiguratorPanel() {
           shapeId,
           sizeId,
           topRangeId,
+          edgeId,
           topColorId,
           legStyleId,
           legFinishId,
@@ -68,6 +71,9 @@ export function ConfiguratorPanel() {
     }
   };
 
+  // Edge profiles only get a step when the range actually comes in more than one
+  const hasEdges = (topRange?.edges?.length ?? 0) > 1;
+  const n = hasEdges ? 1 : 0; // later steps move down one when the Edge step is shown
   const rangesForShape = TOP_RANGES.filter((r) => r.shapeId === shapeId);
   const hasRange = rangesForShape.length > 0 && !!topRange;
   const colorsForRange = topRange ? TOP_COLORS.filter((c) => c.compatibleRanges.includes(topRange.id)) : [];
@@ -142,7 +148,23 @@ export function ConfiguratorPanel() {
               </div>
             </StepSection>
 
-            <StepSection index={3} title="Size" summary={size.label}>
+            {hasEdges && topRange.edges && (
+              <StepSection index={3} title="Edge" summary={edge?.label ?? topRange.edges[0].label}>
+                <div className="option-grid">
+                  {topRange.edges.map((e) => (
+                    <OptionCard
+                      key={e.id}
+                      label={e.label}
+                      description={e.description}
+                      selected={e.id === (edge?.id ?? topRange.edges![0].id)}
+                      onSelect={() => setEdge(e.id)}
+                    />
+                  ))}
+                </div>
+              </StepSection>
+            )}
+
+            <StepSection index={3 + n} title="Size" summary={size.label}>
               <div className="option-grid">
                 {sizesForShape.map((s) => (
                   <OptionCard
@@ -158,7 +180,7 @@ export function ConfiguratorPanel() {
               )}
             </StepSection>
 
-            <StepSection index={4} title="Finish" summary={topColor.label}>
+            <StepSection index={4 + n} title="Finish" summary={topColor.label}>
               <div className="swatch-grid">
                 {colorsForRange.map((c) => (
                   <SwatchOption
@@ -174,7 +196,7 @@ export function ConfiguratorPanel() {
             </StepSection>
 
             <StepSection
-              index={5}
+              index={5 + n}
               title="Leg Style"
               summary={legStyle.label}
               highlighted={!!legChangeNotice}
@@ -217,7 +239,7 @@ export function ConfiguratorPanel() {
               )}
             </StepSection>
 
-            <StepSection index={6} title="Leg Finish" summary={legFinish.label}>
+            <StepSection index={6 + n} title="Leg Finish" summary={legFinish.label}>
               {legFinishesForMaterial.length > 8 ? (
                 <div className="swatch-grid">
                   {legFinishesForMaterial.map((l) => (

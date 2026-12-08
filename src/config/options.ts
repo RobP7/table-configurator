@@ -39,8 +39,16 @@ export type TopEdgeStyle = "straight" | "bevel" | "tree" | "chamfer" | "roundedC
 // reference photo. A Color is a finish applied on top of a range (e.g. one
 // of 40 Rubio oil colors) — kept as a separate, shareable list so multiple
 // ranges can reuse the same color palette via compatibleRanges.
+export interface TopEdgeOption {
+  id: string;
+  label: string;
+  description?: string;
+}
+
 export interface TopRangeOption {
   id: string;
+  /** Edge profiles this range comes in; the first is the default. Only shown when there is more than one. */
+  edges?: TopEdgeOption[];
   label: string;
   shapeId: ShapeId;
   description: string;
@@ -224,6 +232,10 @@ export const TOP_RANGES: TopRangeOption[] = [
     label: "The Mynd",
     shapeId: "round",
     description: "Solid oak round dining table",
+    edges: [
+      { id: "straight", label: "Straight", description: "Square, flat edge" },
+      { id: "swiss", label: "Swiss", description: "Edge sweeps away underneath" },
+    ],
     edgeStyle: "bevel",
     image: "/tops/the-mynd.jpg",
     heroImages: {

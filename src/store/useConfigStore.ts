@@ -94,6 +94,7 @@ interface ConfigState {
   // Null when the current shape has no product range yet — oval starts out
   // this way until a real range is added for it.
   topRangeId: string | null;
+  edgeId: string;
   topColorId: string | null;
   legStyleId: string | null;
   legFinishId: string | null;
@@ -101,6 +102,7 @@ interface ConfigState {
   setShape: (id: ShapeId) => void;
   setSize: (id: string) => void;
   setTopRange: (id: string) => void;
+  setEdge: (id: string) => void;
   setTopColor: (id: string) => void;
   setLegStyle: (id: string) => void;
   setLegFinish: (id: string) => void;
@@ -161,6 +163,8 @@ function reconcile(
   return {
     sizeId,
     topRangeId: rangeId,
+    // each range opens on its own first edge profile
+    edgeId: range?.edges?.[0]?.id ?? "straight",
     topColorId,
     legStyleId: newLegStyle?.id ?? null,
     legFinishId,
@@ -175,6 +179,7 @@ export const useConfigStore = create<ConfigState>((set) => ({
   shapeId: initialShape,
   sizeId: initialSizeId,
   topRangeId: initialTopRange?.id ?? null,
+  edgeId: initialTopRange?.edges?.[0]?.id ?? "straight",
   topColorId: initialTopColor?.id ?? null,
   legStyleId: initialLegStyle?.id ?? null,
   legFinishId: initialLegStyle ? firstFittingFinish(initialLegStyle) : null,
@@ -231,6 +236,7 @@ export const useConfigStore = create<ConfigState>((set) => ({
       return reconcile(state, state.shapeId, newRange, newRange.label, true);
     }),
 
+  setEdge: (id) => set({ edgeId: id }),
   setTopColor: (id) => set({ topColorId: id }),
   dismissLegChangeNotice: () => set({ legChangeNotice: null }),
 
@@ -247,7 +253,7 @@ export const useConfigStore = create<ConfigState>((set) => ({
 }));
 
 export function usePrice() {
-  const { shapeId, sizeId, topRangeId, topColorId, legStyleId, legFinishId } = useConfigStore();
+  const { shapeId, sizeId, topRangeId, edgeId, topColorId, legStyleId, legFinishId } = useConfigStore();
   const shape = SHAPES.find((s) => s.id === shapeId)!;
   const size = SIZES.find((s) => s.id === sizeId)!;
   const topRange = topRangeId ? TOP_RANGES.find((r) => r.id === topRangeId) : undefined;
@@ -262,5 +268,7 @@ export function usePrice() {
       ? (table ?? shape.basePrice + size.priceModifier + legStyle.priceModifier) + topColor.priceModifier + legFinish.priceModifier
       : null;
 
-  return { total, shape, size, topRange, topColor, legStyle, legFinish };
+  const edge = topRange?.edges?.find((e) => e.id === edgeId) ?? topRange?.edges?.[0];
+
+  return { total, shape, size, topRange, edge, topColor, legStyle, legFinish };
 }

@@ -23,6 +23,8 @@ export interface TableModel {
   setLeg: (legId: string | null) => void;
   /** Apply a leg finish (catalogue leg-finish id) where the model supports it. */
   setLegFinish?: (finishId: string | null) => void;
+  /** Choose the table-top edge profile (edge id) where the range offers more than one. */
+  setEdge?: (edgeId: string | null) => void;
   /** Apply a top finish (catalogue top-colour id) where the model supports it. */
   setTopFinish?: (finishId: string | null) => void;
   home: { az: number; el: number };
@@ -950,21 +952,48 @@ export async function createMynd(env: THREE.Texture | null): Promise<TableModel>
     group.add(legGroup);
   };
 
-  let top: THREE.Mesh | null = null;
+  // Top: straight edge = one plain disc; Swiss edge = same disc with a thin vertical lip, then the underside sweeps away
+  // in to a smaller bottom face (traced from the product photo: lip ~0.7cm, bottom inset ~3cm over the 3.7cm thickness).
+  let top: THREE.Object3D | null = null, diameter = 100, edge = "straight";
+  const flipV = (g: THREE.BufferGeometry, groupIdx: number, scale = 1) => {
+    const uvA = g.attributes.uv, grp = g.groups[groupIdx];
+    const seen = new Set<number>();
+    for (let k = grp.start; k < grp.start + grp.count; k++) {
+      const vi = g.index!.getX(k);
+      if (seen.has(vi)) continue;
+      seen.add(vi);
+      uvA.setXY(vi, 0.5 + (uvA.getX(vi) - 0.5) * scale, 0.5 + (0.5 - uvA.getY(vi)) * scale);
+    }
+  };
+  const rebuildTop = () => {
+    if (top) { group.remove(top); disposeGroup(top); top = null; }
+    const r = diameter / 200;
+    if (edge === "swiss") {
+      const LIP = 0.007, INSET = 0.03, rb = r - INSET;
+      const lip = new THREE.Mesh(new THREE.CylinderGeometry(r, r, LIP, 200), [edgeMat, topMat, edgeMat]);
+      lip.position.y = TOP_T / 2 - LIP / 2;
+      const bevel = new THREE.Mesh(new THREE.CylinderGeometry(r, rb, TOP_T - LIP, 200), [edgeMat, edgeMat, underMat]);
+      bevel.position.y = -TOP_T / 2 + (TOP_T - LIP) / 2;
+      flipV(bevel.geometry, 2, rb / r);
+      lip.castShadow = bevel.castShadow = true;
+      const g = new THREE.Group();
+      g.add(lip, bevel);
+      top = g;
+    } else {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, TOP_T, 200), [edgeMat, topMat, underMat]);
+      flipV(m.geometry, 2);
+      m.castShadow = true;
+      top = m;
+    }
+    top.position.y = TABLE_H - TOP_T / 2;
+    group.add(top);
+  };
   return {
     group,
     home: { az: 0, el: 16 },
     dist: () => 4.1, // fixed, so a bigger diameter really looks bigger on screen
-    setLength(L) {
-      if (top) { group.remove(top); top.geometry.dispose(); }
-      const r = L / 200;
-      top = new THREE.Mesh(new THREE.CylinderGeometry(r, r, TOP_T, 200), [edgeMat, topMat, underMat]);
-      const g = top.geometry, uvA = g.attributes.uv, grp = g.groups[2];
-      for (let k = grp.start; k < grp.start + grp.count; k++) { const vi = g.index!.getX(k); uvA.setY(vi, 1 - uvA.getY(vi)); }
-      top.position.y = TABLE_H - TOP_T / 2;
-      top.castShadow = true;
-      group.add(top);
-    },
+    setLength(L) { diameter = L; rebuildTop(); },
+    setEdge(id) { edge = id === "swiss" ? "swiss" : "straight"; rebuildTop(); },
     setLeg(id) { legId = id; rebuildLeg(); },
     setTopFinish(id) {
       const f = (id && (myndFinishes.finishes as Record<string, { lin: number[]; cv: number }>)[id]) || null;

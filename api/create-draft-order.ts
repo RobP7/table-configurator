@@ -41,6 +41,7 @@ interface TopRangeOption {
   id: string;
   label: string;
   shapeId: ShapeId;
+  edges?: { id: string; label: string }[];
 }
 
 interface TopColorOption {
@@ -132,7 +133,15 @@ const SIZES: SizeOption[] = [
 ];
 
 const TOP_RANGES: TopRangeOption[] = [
-  { id: "the-mynd", label: "The Mynd", shapeId: "round" },
+  {
+    id: "the-mynd",
+    label: "The Mynd",
+    shapeId: "round",
+    edges: [
+      { id: "straight", label: "Straight" },
+      { id: "swiss", label: "Swiss" },
+    ],
+  },
   { id: "the-caradoc", label: "The Caradoc", shapeId: "rectangular" },
   { id: "the-haughmond", label: "The Haughmond", shapeId: "rectangular" },
   { id: "the-wrekin", label: "The Wrekin", shapeId: "rectangular" },
@@ -567,6 +576,7 @@ interface OrderRequestBody {
   shapeId?: string;
   sizeId?: string;
   topRangeId?: string;
+  edgeId?: string;
   topColorId?: string;
   legStyleId?: string;
   legFinishId?: string;
@@ -779,6 +789,13 @@ function resolveConfig(body: OrderRequestBody) {
     return null;
   }
 
+  // Edge profile: ranges with one only accept their own; others ignore it. Missing = the range's first.
+  let edge: { id: string; label: string } | undefined;
+  if (topRange.edges) {
+    edge = body.edgeId ? topRange.edges.find((e) => e.id === body.edgeId) : topRange.edges[0];
+    if (!edge) return null;
+  }
+
   // Basic consistency checks so a tampered/stale request can't slip through
   // with mismatched pieces (e.g. a round size with a rectangular-only leg).
   if (size.shapeId !== shape.id || topRange.shapeId !== shape.id) return null;
@@ -805,7 +822,7 @@ function resolveConfig(body: OrderRequestBody) {
     topColor.priceModifier +
     legFinish.priceModifier;
 
-  return { shape, size, topRange, topColor, legStyle, legFinish, total };
+  return { shape, size, topRange, edge, topColor, legStyle, legFinish, total };
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -845,7 +862,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
-  const { shape, size, topRange, topColor, legStyle, legFinish, total } = resolved;
+  const { shape, size, topRange, edge, topColor, legStyle, legFinish, total } = resolved;
 
   const shopifyRes = await fetch(
     `https://${storeDomain}/admin/api/2024-01/draft_orders.json`,
@@ -866,6 +883,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                 { name: "Shape", value: shape.label },
                 { name: "Size", value: size.label },
                 { name: "Range", value: topRange.label },
+                ...(edge && topRange.edges!.length > 1 ? [{ name: "Edge", value: edge.label }] : []),
                 { name: "Finish", value: topColor.label },
                 { name: "Leg Style", value: legStyle.label },
                 { name: "Leg Finish", value: legFinish.label },

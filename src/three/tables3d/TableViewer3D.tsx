@@ -13,6 +13,8 @@ interface Props {
   legId: string | null;
   /** Selected leg finish id (applied when the model supports it, e.g. the Mynd's white pedestal). */
   legFinishId?: string | null;
+  /** Selected edge profile id (applied when the model supports it, e.g. the Mynd's Swiss edge). */
+  edgeId?: string | null;
   /** Selected top finish id (applied when the model supports it, e.g. the Mynd). */
   topFinishId?: string | null;
   /** Shown over the viewer, e.g. when the selected leg has no 3D model yet. */
@@ -27,13 +29,13 @@ const PRESETS: { label: string; az: number | null; el: number; dist: number; und
   { label: "Underside", az: -30, el: -16, dist: 0.65, under: true },
 ];
 
-export function TableViewer3D({ rangeId, lengthCm, legId, legFinishId = null, topFinishId = null, note }: Props) {
+export function TableViewer3D({ rangeId, lengthCm, legId, legFinishId = null, topFinishId = null, edgeId = null, note }: Props) {
   const host = useRef<HTMLDivElement>(null);
-  const api = useRef<{ setLength: (l: number) => void; setLeg: (id: string | null) => void; setLegFinish: (id: string | null) => void; setTopFinish: (id: string | null) => void; preset: (i: number) => void } | null>(null);
+  const api = useRef<{ setLength: (l: number) => void; setLeg: (id: string | null) => void; setLegFinish: (id: string | null) => void; setTopFinish: (id: string | null) => void; setEdge: (id: string | null) => void; preset: (i: number) => void } | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const latest = useRef({ lengthCm, legId, legFinishId, topFinishId });
-  latest.current = { lengthCm, legId, legFinishId, topFinishId };
+  const latest = useRef({ lengthCm, legId, legFinishId, topFinishId, edgeId });
+  latest.current = { lengthCm, legId, legFinishId, topFinishId, edgeId };
 
   // Build the scene once per range.
   useEffect(() => {
@@ -121,6 +123,7 @@ export function TableViewer3D({ rangeId, lengthCm, legId, legFinishId = null, to
         m.setLeg(latest.current.legId);
         m.setLegFinish?.(latest.current.legFinishId);
         m.setTopFinish?.(latest.current.topFinishId);
+        m.setEdge?.(latest.current.edgeId);
         m.setLength(latest.current.lengthCm);
         lastL = latest.current.lengthCm;
         dist = baseDist(lastL);
@@ -139,6 +142,7 @@ export function TableViewer3D({ rangeId, lengthCm, legId, legFinishId = null, to
           setLeg: (id) => { m.setLeg(id); m.setLength(lastL); },
           setLegFinish: (id) => m.setLegFinish?.(id),
           setTopFinish: (id) => m.setTopFinish?.(id),
+          setEdge: (id) => { m.setEdge?.(id); m.setLength(lastL); },
           preset: (i) => {
             const p = PRESETS[i];
             setView(p.az ?? m.home.az, p.el, baseDist(latest.current.lengthCm) * p.dist, p.under);
@@ -168,6 +172,7 @@ export function TableViewer3D({ rangeId, lengthCm, legId, legFinishId = null, to
   useEffect(() => { api.current?.setLeg(legId); }, [legId, ready]);
   useEffect(() => { api.current?.setLegFinish(legFinishId); }, [legFinishId, ready]);
   useEffect(() => { api.current?.setTopFinish(topFinishId); }, [topFinishId, ready]);
+  useEffect(() => { api.current?.setEdge(edgeId); }, [edgeId, ready]);
 
   return (
     <div className="viewer3d">
