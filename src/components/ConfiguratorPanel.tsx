@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   CURRENCY,
   LEG_FINISHES,
@@ -34,15 +34,8 @@ export function ConfiguratorPanel() {
     dismissLegChangeNotice,
   } = useConfigStore();
   const { total, shape, size, topRange, topColor, legStyle, legFinish } = usePrice();
-  const legStyleRef = useRef<HTMLDivElement>(null);
   const [checkoutStatus, setCheckoutStatus] = useState<"idle" | "loading" | "error">("idle");
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (legChangeNotice) {
-      legStyleRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  }, [legChangeNotice]);
 
   const handleCheckout = async () => {
     setCheckoutStatus("loading");
@@ -181,7 +174,6 @@ export function ConfiguratorPanel() {
             </StepSection>
 
             <StepSection
-              ref={legStyleRef}
               index={5}
               title="Leg Style"
               summary={legStyle.label}
