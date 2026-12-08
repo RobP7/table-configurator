@@ -559,6 +559,7 @@ export const LEG_STYLES: LegStyleOption[] = [
     material: "steel",
     renderStyle: "trestle",
     compatibleShapes: ["rectangular", "oval"],
+    compatibleRanges: ["the-caradoc", "the-haughmond", "the-wrekin", "the-ragleth"], // not offered on the Lawley
     compatibleFinishes: STEEL_LEG_FINISH_IDS,
     priceModifier: 0,
     image: "/legs/ul-spider-long.png",
@@ -582,6 +583,7 @@ export const LEG_STYLES: LegStyleOption[] = [
     material: "steel",
     renderStyle: "trestle",
     compatibleShapes: ["rectangular", "oval"],
+    compatibleRanges: ["the-caradoc", "the-haughmond", "the-wrekin", "the-ragleth"], // not offered on the Lawley
     compatibleFinishes: STEEL_LEG_FINISH_IDS,
     priceModifier: 0,
     image: "/legs/ul-3d-spider-long.png",
@@ -711,6 +713,7 @@ export const LEG_STYLES: LegStyleOption[] = [
     material: "steel",
     renderStyle: "trestle",
     compatibleShapes: ["rectangular", "oval"],
+    compatibleRanges: ["the-caradoc", "the-haughmond", "the-wrekin", "the-ragleth"], // not offered on the Lawley
     compatibleFinishes: STEEL_LEG_FINISH_IDS,
     priceModifier: 0,
     image: "/legs/light-spider-round-bar-steel.png",

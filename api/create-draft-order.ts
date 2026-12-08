@@ -293,6 +293,7 @@ const LEG_STYLES: LegStyleOption[] = [
     label: "Ultra Light Spider Long",
     material: "steel",
     compatibleShapes: ["rectangular", "oval"],
+    compatibleRanges: ["the-caradoc", "the-haughmond", "the-wrekin", "the-ragleth"], // not offered on the Lawley
     compatibleFinishes: STEEL_LEG_FINISH_IDS,
     priceModifier: 0,
   },
@@ -310,6 +311,7 @@ const LEG_STYLES: LegStyleOption[] = [
     label: "Ultra Light 3D Spider Long",
     material: "steel",
     compatibleShapes: ["rectangular", "oval"],
+    compatibleRanges: ["the-caradoc", "the-haughmond", "the-wrekin", "the-ragleth"], // not offered on the Lawley
     compatibleFinishes: STEEL_LEG_FINISH_IDS,
     priceModifier: 0,
   },
@@ -406,6 +408,7 @@ const LEG_STYLES: LegStyleOption[] = [
     label: "Light Spider Round Bar (Steel)",
     material: "steel",
     compatibleShapes: ["rectangular", "oval"],
+    compatibleRanges: ["the-caradoc", "the-haughmond", "the-wrekin", "the-ragleth"], // not offered on the Lawley
     compatibleFinishes: STEEL_LEG_FINISH_IDS,
     priceModifier: 0,
   },
