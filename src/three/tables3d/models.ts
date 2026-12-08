@@ -479,7 +479,7 @@ function buildConferenceFrame(L: number, topUnder: number): THREE.Group {
 
 
 // ---- Round-table legs (central bases, for the Mynd) ----
-const ROUND_LEGS = ["light-spider-compact-steel", "light-spider-slim-oak-compact", "bold-center-post", "bold-infinity"];
+const ROUND_LEGS = ["light-spider-compact-steel", "light-spider-slim-oak-compact", "bold-center-post"];
 /** Compact 90x90 spider: four bars crossing through the centre under two crossing top rails. */
 function buildCompactSpider(mat: THREE.Material, topUnder: number, oak: boolean): THREE.Group {
   const g = new THREE.Group();
@@ -509,16 +509,6 @@ function buildCenterPost(mat: THREE.Material, topUnder: number): THREE.Group {
   });
   return g;
 }
-/** Bold Infinity: a smooth round pedestal, Ø65cm base flaring to a dished top. */
-function buildInfinity(mat: THREE.Material, topUnder: number): THREE.Group {
-  const g = new THREE.Group();
-  const P: [number, number][] = [[0, 0], [32.5, 0], [32.5, 1.6], [30, 3.2], [20, 4.6], [11, 8], [7.2, 16], [6.2, 28], [6.5, 40], [9, 50], [15, 58], [24, 64], [30.5, 68.2], [31.5, 69.6], [30.2, 70.6], [0, 70.6]];
-  const k = topUnder / 70.6;
-  const mesh = new THREE.Mesh(new THREE.LatheGeometry(P.map(([r, y]) => new THREE.Vector2(r * M, y * k * M)), 120), mat);
-  mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh);
-  return g;
-}
-
 /** A leg another table also offers (triple-X or oak spider), or null when `id` is the table's own leg. */
 function buildSharedLeg(id: string | null, L: number, topUnder: number, kit: OakSpiderKit): THREE.Group | null {
   if (id === "bold-center-double-x") return buildTripleX(topUnder);
@@ -931,7 +921,6 @@ export async function createMynd(env: THREE.Texture | null): Promise<TableModel>
 
   // Other round-table legs replace the Tulip when chosen. Steel ones take the black / white powder-coat; oak takes the wood leg finish.
   const steelFlat = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.5, metalness: 0.3, flatShading: true, side: THREE.DoubleSide });
-  const steelSmooth = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.5, metalness: 0.1, side: THREE.DoubleSide });
   let legGroup: THREE.Group | null = null, legId: string | null = null;
   const rebuildLeg = () => {
     if (legGroup) { group.remove(legGroup); disposeGroup(legGroup); legGroup = null; }
@@ -941,7 +930,7 @@ export async function createMynd(env: THREE.Texture | null): Promise<TableModel>
     const hu = TABLE_H * 100 - TOP_T * 100;
     legGroup = legId === "light-spider-compact-steel" ? buildCompactSpider(steelFlat, hu, false)
       : legId === "light-spider-slim-oak-compact" ? buildCompactSpider(spiderKit.mat, hu, true)
-      : legId === "bold-center-post" ? buildCenterPost(steelFlat, hu) : buildInfinity(steelSmooth, hu);
+      : buildCenterPost(steelFlat, hu);
     group.add(legGroup);
   };
 
@@ -973,14 +962,14 @@ export async function createMynd(env: THREE.Texture | null): Promise<TableModel>
       // The Tulip and the other steel bases come in black and white powder-coat; the oak frame has its own wood finish
       spiderKit.setFinish(id);
       const white = id === "steel-white";
-      [steelFlat, steelSmooth].forEach((m) => m.color.set(white ? WHITE.color : 0x151515));
+      steelFlat.color.set(white ? WHITE.color : 0x151515);
       if (id === "steel-white") { pedMat.color.set(WHITE.color); pedMat.roughness = WHITE.rough; if (env) pedMat.envMapIntensity = WHITE.env; }
       else { pedMat.color.set(0x070707); pedMat.roughness = 0.5; if (env) pedMat.envMapIntensity = 0.1; }
     },
     dispose() {
       disposeGroup(group);
       tex.dispose(); edgeTex.dispose(); blobTex.dispose();
-      [pedMat, topMat, underMat, edgeMat, steelFlat, steelSmooth].forEach((m) => m.dispose());
+      [pedMat, topMat, underMat, edgeMat, steelFlat].forEach((m) => m.dispose());
       spiderKit.dispose();
     },
   };

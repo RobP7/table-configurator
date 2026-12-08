@@ -488,6 +488,7 @@ export const LEG_STYLES: LegStyleOption[] = [
     compatibleShapes: ["round"],
     compatibleFinishes: ["steel-black", "steel-white"],
     priceModifier: 0,
+    image: "/legs/bold-infinity.jpg",
   },
   {
     id: "light-spider-compact-steel",
@@ -510,17 +511,6 @@ export const LEG_STYLES: LegStyleOption[] = [
     compatibleFinishes: WOOD_LEG_FINISHES.map((f) => f.id),
     priceModifier: 0,
     image: "/legs/light-spider-slim-oak-compact.png",
-  },
-  {
-    id: "bold-infinity",
-    label: "Bold Infinity",
-    description: "Round pedestal steel base, \u00d865cm base, round tops",
-    material: "steel",
-    renderStyle: "pedestal",
-    compatibleShapes: ["round"],
-    compatibleFinishes: STEEL_LEG_FINISH_IDS,
-    priceModifier: 0,
-    image: "/legs/bold-infinity.jpg",
   },
   {
     id: "bold-center-post",

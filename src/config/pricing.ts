@@ -147,7 +147,6 @@ const LEG_PRICES: Record<string, (lengthCm: number) => number> = {
   "light-spider-compact-steel": () => 640, // Ironline Rex Fineline 900
   "light-spider-slim-oak-compact": () => 1100, // Woodline Rex Modern Style 900x900
   "bold-center-post": () => 824, // Ironline Herkules Square 760
-  "bold-infinity": () => 1016, // Ironline Barrel Big (bottom 600) — assumed match
 };
 
 /** Round up to the next price ending in 45 or 95. */
