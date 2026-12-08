@@ -218,8 +218,8 @@ export const SIZES: SizeOption[] = [
 
   // The Shire — Castle Collection oval, straight edge, 200cm to 300cm (the supplier makes no 160/180). 110cm wide up to
   // 240cm, 120cm wide from 260cm. Real prices come from config/pricing.ts (RANGE_PRICING); the modifier is a fallback only.
-  { id: "shire-160", label: "160cm", shapeId: "oval", length: 160, width: 100, priceModifier: 1146, compatibleRanges: ["the-shire"] },
-  { id: "shire-180", label: "180cm", shapeId: "oval", length: 180, width: 100, priceModifier: 1246, compatibleRanges: ["the-shire"] },
+  { id: "shire-160", label: "160cm", shapeId: "oval", length: 160, width: 100, priceModifier: 1296, compatibleRanges: ["the-shire"] },
+  { id: "shire-180", label: "180cm", shapeId: "oval", length: 180, width: 100, priceModifier: 1396, compatibleRanges: ["the-shire"] },
   { id: "shire-200", label: "200cm", shapeId: "oval", length: 200, width: 110, priceModifier: 1496, compatibleRanges: ["the-shire"] },
   { id: "shire-220", label: "220cm", shapeId: "oval", length: 220, width: 110, priceModifier: 1596, compatibleRanges: ["the-shire"] },
   { id: "shire-240", label: "240cm", shapeId: "oval", length: 240, width: 110, priceModifier: 1746, compatibleRanges: ["the-shire"] },

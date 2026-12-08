@@ -126,8 +126,8 @@ const SIZES: SizeOption[] = [
   { id: "lawley-240", label: "240cm", shapeId: "oval", length: 240, priceModifier: 1690, compatibleRanges: ["the-lawley"] },
   { id: "lawley-260", label: "260cm", shapeId: "oval", length: 260, priceModifier: 1890, compatibleRanges: ["the-lawley"] },
   { id: "lawley-280", label: "280cm", shapeId: "oval", length: 280, priceModifier: 2080, compatibleRanges: ["the-lawley"] },
-  { id: "shire-160", label: "160cm", shapeId: "oval", length: 160, priceModifier: 1146, compatibleRanges: ["the-shire"] },
-  { id: "shire-180", label: "180cm", shapeId: "oval", length: 180, priceModifier: 1246, compatibleRanges: ["the-shire"] },
+  { id: "shire-160", label: "160cm", shapeId: "oval", length: 160, priceModifier: 1296, compatibleRanges: ["the-shire"] },
+  { id: "shire-180", label: "180cm", shapeId: "oval", length: 180, priceModifier: 1396, compatibleRanges: ["the-shire"] },
   { id: "shire-200", label: "200cm", shapeId: "oval", length: 200, priceModifier: 1496, compatibleRanges: ["the-shire"] },
   { id: "shire-220", label: "220cm", shapeId: "oval", length: 220, priceModifier: 1596, compatibleRanges: ["the-shire"] },
   { id: "shire-240", label: "240cm", shapeId: "oval", length: 240, priceModifier: 1746, compatibleRanges: ["the-shire"] },
@@ -711,11 +711,11 @@ const RANGE_PRICING: Record<string, RangePricing> = {
   },
   "the-shire": {
     adjustment: 0,
-    fromPrice: 2145, // no website price yet: the price-list formula for the smallest size
+    fromPrice: 2295, // no website price yet: the price-list formula for the smallest size
     rows: [
-      // 160 / 180 are not in the supplier list: tops estimated at the supplier's ~£594 per m² (100cm wide)
-      { length: 160, top: 950.4, leg: 1160 },
-      { length: 180, top: 1069.2, leg: 1160 },
+      // 160 / 180 are not in the supplier list: marked up so 160 / 180 / 200 sit £100 apart (£2,295 / £2,395 / £2,495)
+      { length: 160, top: 1130, leg: 1160 },
+      { length: 180, top: 1230, leg: 1160 },
       { length: 200, top: 1306.19, leg: 1160 },
       { length: 220, top: 1433.63, leg: 1160 },
       { length: 240, top: 1553.98, leg: 1160 },

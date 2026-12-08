@@ -95,11 +95,11 @@ export const RANGE_PRICING: Record<string, RangePricing> = {
   },
   "the-shire": {
     adjustment: 0,
-    fromPrice: 2145, // no website price yet: the price-list formula for the smallest size
+    fromPrice: 2295, // no website price yet: the price-list formula for the smallest size
     rows: [
-      // 160 / 180 are not in the supplier list: tops estimated at the supplier's ~£594 per m² (100cm wide)
-      { length: 160, top: 950.4, leg: 1160 },
-      { length: 180, top: 1069.2, leg: 1160 },
+      // 160 / 180 are not in the supplier list: marked up so 160 / 180 / 200 sit £100 apart (£2,295 / £2,395 / £2,495)
+      { length: 160, top: 1130, leg: 1160 },
+      { length: 180, top: 1230, leg: 1160 },
       { length: 200, top: 1306.19, leg: 1160 },
       { length: 220, top: 1433.63, leg: 1160 },
       { length: 240, top: 1553.98, leg: 1160 },
