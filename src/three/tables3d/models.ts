@@ -475,6 +475,48 @@ function buildConferenceFrame(L: number, topUnder: number): THREE.Group {
   return g;
 }
 
+
+// ---- Round-table legs (central bases, for the Mynd) ----
+const ROUND_LEGS = ["light-spider-compact-steel", "light-spider-slim-oak-compact", "bold-center-post", "bold-infinity"];
+/** Compact 90x90 spider: four bars crossing through the centre under two crossing top rails. */
+function buildCompactSpider(mat: THREE.Material, topUnder: number, oak: boolean): THREE.Group {
+  const g = new THREE.Group();
+  const bar = oak ? { wide: 12, thin: 6 } : { wide: 15, thin: 5 }, rail = oak ? { w: 6, t: 1.5 } : { w: 10, t: 0.8 };
+  const hu = topUnder - rail.t;
+  // the frame is 90cm over the feet: pull the bars in until the outer edge of each foot is 45cm from the centre
+  let R = 45;
+  while (R > 15 && R + (bar.wide / 2) * (Math.hypot(2 * R, hu) / hu) > 45) R -= 0.25;
+  ([[R, 0], [-R, 0], [0, R], [0, -R]] as Pt[]).forEach(([fx, fz]) => {
+    const m = new THREE.Mesh(boxBar([-fx, hu, -fz + (fz === 0 ? 0 : 0)], [fx, 0, fz], bar.wide, bar.thin, 0, hu, true), mat);
+    m.castShadow = true; m.receiveShadow = true; g.add(m);
+  });
+  boxAt(g, mat, 2 * (R + 4), rail.t, rail.w, 0, hu + rail.t / 2, 0);
+  boxAt(g, mat, rail.w, rail.t, 2 * (R + 4), 0, hu + rail.t / 2 + 0.02, 0);
+  return g;
+}
+/** Bold Center Post: one 12x12 square post on a four-armed cross foot (76cm across), square top plate. */
+function buildCenterPost(mat: THREE.Material, topUnder: number): THREE.Group {
+  const g = new THREE.Group(), HUB = 15, PLATE = { s: 36, t: 0.8 };
+  const hu = topUnder - PLATE.t;
+  boxAt(g, mat, 12, hu - HUB + 2, 12, 0, HUB - 2 + (hu - HUB + 2) / 2, 0);
+  boxAt(g, mat, PLATE.s, PLATE.t, PLATE.s, 0, topUnder - PLATE.t / 2, 0);
+  const d = 38 / Math.SQRT2 - 2;
+  ([[1, 1], [1, -1], [-1, 1], [-1, -1]] as Pt[]).forEach(([sx, sz]) => {
+    const m = new THREE.Mesh(boxBar([sx * 4, HUB, sz * 4 + 0.001], [sx * d, 0, sz * d], 7, 3.5, 0, HUB, false), mat);
+    m.castShadow = true; m.receiveShadow = true; g.add(m);
+  });
+  return g;
+}
+/** Bold Infinity: a smooth round pedestal, Ø65cm base flaring to a dished top. */
+function buildInfinity(mat: THREE.Material, topUnder: number): THREE.Group {
+  const g = new THREE.Group();
+  const P: [number, number][] = [[0, 0], [32.5, 0], [32.5, 1.6], [30, 3.2], [20, 4.6], [11, 8], [7.2, 16], [6.2, 28], [6.5, 40], [9, 50], [15, 58], [24, 64], [30.5, 68.2], [31.5, 69.6], [30.2, 70.6], [0, 70.6]];
+  const k = topUnder / 70.6;
+  const mesh = new THREE.Mesh(new THREE.LatheGeometry(P.map(([r, y]) => new THREE.Vector2(r * M, y * k * M)), 120), mat);
+  mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh);
+  return g;
+}
+
 /** A leg another table also offers (triple-X or oak spider), or null when `id` is the table's own leg. */
 function buildSharedLeg(id: string | null, L: number, topUnder: number, kit: OakSpiderKit): THREE.Group | null {
   if (id === "bold-center-double-x") return buildTripleX(topUnder);
@@ -842,7 +884,7 @@ export async function createRagleth(): Promise<TableModel> {
 export async function createMynd(env: THREE.Texture | null): Promise<TableModel> {
   const WHITE = { color: 0xdcd9d4, rough: 0.5, env: 0.15 };
   const TABLE_H = 0.75, TOP_T = 0.037;
-  const [tex, edgeTex] = await Promise.all([loadTex(`${BASE}/mynd/top.jpg`, false), loadTex(`${BASE}/mynd/edge.jpg`, false)]);
+  const [tex, edgeTex, spiderKit] = await Promise.all([loadTex(`${BASE}/mynd/top.jpg`, false), loadTex(`${BASE}/mynd/edge.jpg`, false), loadOakSpider()]);
   edgeTex.wrapS = THREE.RepeatWrapping;
   const group = new THREE.Group();
 
@@ -883,6 +925,22 @@ export async function createMynd(env: THREE.Texture | null): Promise<TableModel>
   blob.position.y = 0.001;
   group.add(blob);
 
+  // Other round-table legs replace the Tulip when chosen. Steel ones take the black / white powder-coat; oak takes the wood leg finish.
+  const steelFlat = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.5, metalness: 0.3, flatShading: true, side: THREE.DoubleSide });
+  const steelSmooth = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.5, metalness: 0.1, side: THREE.DoubleSide });
+  let legGroup: THREE.Group | null = null, legId: string | null = null;
+  const rebuildLeg = () => {
+    if (legGroup) { group.remove(legGroup); disposeGroup(legGroup); legGroup = null; }
+    const other = !!legId && ROUND_LEGS.includes(legId);
+    pedestal.visible = cap.visible = !other;
+    if (!other) return;
+    const hu = TABLE_H * 100 - TOP_T * 100;
+    legGroup = legId === "light-spider-compact-steel" ? buildCompactSpider(steelFlat, hu, false)
+      : legId === "light-spider-slim-oak-compact" ? buildCompactSpider(spiderKit.mat, hu, true)
+      : legId === "bold-center-post" ? buildCenterPost(steelFlat, hu) : buildInfinity(steelSmooth, hu);
+    group.add(legGroup);
+  };
+
   let top: THREE.Mesh | null = null;
   return {
     group,
@@ -898,7 +956,7 @@ export async function createMynd(env: THREE.Texture | null): Promise<TableModel>
       top.castShadow = true;
       group.add(top);
     },
-    setLeg() {},
+    setLeg(id) { legId = id; rebuildLeg(); },
     setTopFinish(id) {
       const f = (id && (myndFinishes.finishes as Record<string, { lin: number[]; cv: number }>)[id]) || null;
       if (!f) { topTint.A.set(1, 1, 1); topTint.B.set(0, 0, 0); edgeTint.A.set(1, 1, 1); edgeTint.B.set(0, 0, 0); return; }
@@ -908,14 +966,18 @@ export async function createMynd(env: THREE.Texture | null): Promise<TableModel>
       setTint(edgeTint, f.lin.map((v, i) => v * (PH.edge[i] / PH.top[i])), PH.edge, k);
     },
     setLegFinish(id) {
-      // The Tulip comes in black and white powder-coat
+      // The Tulip and the other steel bases come in black and white powder-coat; the oak frame has its own wood finish
+      spiderKit.setFinish(id);
+      const white = id === "steel-white";
+      [steelFlat, steelSmooth].forEach((m) => m.color.set(white ? WHITE.color : 0x151515));
       if (id === "steel-white") { pedMat.color.set(WHITE.color); pedMat.roughness = WHITE.rough; if (env) pedMat.envMapIntensity = WHITE.env; }
       else { pedMat.color.set(0x070707); pedMat.roughness = 0.5; if (env) pedMat.envMapIntensity = 0.1; }
     },
     dispose() {
       disposeGroup(group);
       tex.dispose(); edgeTex.dispose(); blobTex.dispose();
-      [pedMat, topMat, underMat, edgeMat].forEach((m) => m.dispose());
+      [pedMat, topMat, underMat, edgeMat, steelFlat, steelSmooth].forEach((m) => m.dispose());
+      spiderKit.dispose();
     },
   };
 }
@@ -1120,7 +1182,7 @@ export const MODEL_FACTORIES: Record<string, (env: THREE.Texture | null) => Prom
 /** Catalogue leg ids each 3D model can show (any other leg keeps the default base and shows a note). */
 const CATALOGUE_LEGS = [...FRAME_IDS, "bold-center-x", "ul-spider-long", "ul-3d-spider-long", "light-spider-round-bar-steel", "conference-adjust"];
 export const MODEL_LEGS: Record<string, string[]> = {
-  "the-mynd": ["mynd-pedestal"],
+  "the-mynd": ["mynd-pedestal", ...ROUND_LEGS],
   "the-caradoc": ["bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
   "the-lawley": ["light-spider-slim-steel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180", "light-spider-steel"],
   "the-wrekin": ["bold-spider-steel", "light-spider-slim-steel", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],

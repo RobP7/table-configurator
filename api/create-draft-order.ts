@@ -245,6 +245,38 @@ const LEG_STYLES: LegStyleOption[] = [
     priceModifier: 0,
   },
   {
+    id: "light-spider-compact-steel",
+    label: "Light Spider 90x90 (Steel)",
+    material: "steel",
+    compatibleShapes: ["round"],
+    compatibleFinishes: STEEL_LEG_FINISH_IDS,
+    priceModifier: 0,
+  },
+  {
+    id: "light-spider-slim-oak-compact",
+    label: "Light Spider Slim 90x90 (Oak)",
+    material: "oak",
+    compatibleShapes: ["round"],
+    compatibleFinishes: WOOD_LEG_FINISHES.map((f) => f.id),
+    priceModifier: 0,
+  },
+  {
+    id: "bold-infinity",
+    label: "Bold Infinity",
+    material: "steel",
+    compatibleShapes: ["round"],
+    compatibleFinishes: STEEL_LEG_FINISH_IDS,
+    priceModifier: 0,
+  },
+  {
+    id: "bold-center-post",
+    label: "Bold Center Post",
+    material: "steel",
+    compatibleShapes: ["round"],
+    compatibleFinishes: STEEL_LEG_FINISH_IDS,
+    priceModifier: 0,
+  },
+  {
     id: "haughmond-trestle",
     label: "Wooden Trestle",
     material: "oak",
@@ -706,6 +738,11 @@ const LEG_PRICES: Record<string, (lengthCm: number) => number> = {
   "bold-x-oak": () => 1008, // Woodline Regular X
   "bold-a-oak": () => 944, // Woodline Regular A
   "bold-h-oak": () => 860, // Woodline Regular H
+  // Round-table legs
+  "light-spider-compact-steel": () => 640, // Ironline Rex Fineline 900
+  "light-spider-slim-oak-compact": () => 1100, // Woodline Rex Modern Style 900x900
+  "bold-center-post": () => 824, // Ironline Herkules Square 760
+  "bold-infinity": () => 1016, // Ironline Barrel Big (bottom 600) — assumed match
 };
 
 /** Round up to the next price ending in 45 or 95. */
