@@ -438,7 +438,7 @@ function rexLongSpec(id: string, L: number): RexLongSpec {
   if (id === "ul-spider-long") return { foot: 150, wide: 70, strut: "flat", r: 4 };
   if (id === "ul-3d-spider-long") return { foot: 190, wide: 90, strut: "tube", r: 2.2 };
   const sizes: [number, number][] = [[180, 146], [200, 172], [240, 196], [260, 212], [300, 246]];
-  return { foot: (sizes.find(([top]) => L <= top) ?? sizes[4])[1], wide: 70, strut: "round", r: 2.1 };
+  return { foot: (sizes.find(([top]) => L <= top) ?? sizes[4])[1], wide: 70, strut: "round", r: 3.2 };
 }
 function buildRexLong(id: string, L: number, topUnder: number): THREE.Group {
   const sp = rexLongSpec(id, L), g = new THREE.Group();
@@ -454,8 +454,10 @@ function buildRexLong(id: string, L: number, topUnder: number): THREE.Group {
     } else {
       rodBetween(g, starSteel, node, plate, rod); rodBetween(g, starSteel, node, feet, rod);
     }
-    boxAt(g, starSteel, PL.x, PL.t, PL.z, plate[0], topUnder - PL.t / 2, plate[2]);
+    if (id !== "ul-spider-long") boxAt(g, starSteel, PL.x, PL.t, PL.z, plate[0], topUnder - PL.t / 2, plate[2]);
   }));
+  // Ultra Light Spider Long fixes to the top with one rectangular plate stretched across the table at each end
+  if (id === "ul-spider-long") [-1, 1].forEach((e) => boxAt(g, starSteel, PL.x, PL.t, 78, e * (S + 6), topUnder - PL.t / 2, 0));
   return g;
 }
 
@@ -527,6 +529,8 @@ function buildSharedLeg(id: string | null, L: number, topUnder: number, kit: Oak
   if (id === "light-spider-steel") return buildOakSpider(starSteel, topUnder, steelSpiderReach(L, topUnder));
   if (id && OAK_SPIDERS.includes(id)) return buildOakSpider(kit.mat, topUnder, oakSpiderReach(id, L, topUnder));
   if (id && FRAMES[id]) return buildEndFrame(FRAMES[id], L, topUnder, kit.mat);
+  if (id === "light-spider-compact-steel") return buildCompactSpider(starSteel, topUnder, false);
+  if (id === "light-spider-slim-oak-compact") return buildCompactSpider(kit.mat, topUnder, true);
   if (id === "bold-center-x") return buildBigfootX(L, topUnder);
   if (id === "ul-spider-long" || id === "ul-3d-spider-long" || id === "light-spider-round-bar-steel") return buildRexLong(id, L, topUnder);
   if (id === "conference-adjust") return buildConferenceFrame(L, topUnder);
@@ -1184,7 +1188,7 @@ const CATALOGUE_LEGS = [...FRAME_IDS, "bold-center-x", "ul-spider-long", "ul-3d-
 export const MODEL_LEGS: Record<string, string[]> = {
   "the-mynd": ["mynd-pedestal", ...ROUND_LEGS],
   "the-caradoc": ["bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
-  "the-lawley": ["light-spider-slim-steel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180", "light-spider-steel"],
+  "the-lawley": ["light-spider-slim-steel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180", "light-spider-steel", "bold-center-double-x", "light-spider-compact-steel", "light-spider-slim-oak-compact"],
   "the-wrekin": ["bold-spider-steel", "light-spider-slim-steel", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
   "the-ragleth": ["light-spider-oak-140", "light-spider-oak-180", "bold-center-double-x", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
   "the-haughmond": ["haughmond-trestle", "haughmond-metal-u", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
