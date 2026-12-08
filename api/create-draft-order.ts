@@ -263,15 +263,6 @@ const LEG_STYLES: LegStyleOption[] = [
     priceModifier: 0,
   },
   {
-    id: "wrekin-star",
-    label: "Steel Star Base",
-    material: "steel",
-    compatibleShapes: ["rectangular"],
-    compatibleRanges: ["the-wrekin"],
-    compatibleFinishes: ["steel-black"],
-    priceModifier: 0,
-  },
-  {
     id: "lawley-star",
     label: "Steel Star Base",
     material: "steel",
@@ -711,7 +702,7 @@ const RANGE_PRICING: Record<string, RangePricing> = {
 // (the supplier sizes the frame to the top). Legs not listed here fall back to the table's standard leg.
 const LEG_PRICES: Record<string, (lengthCm: number) => number> = {
   "haughmond-trestle": () => 1468, // Woodline Regular Klos (pedestal)
-  "wrekin-star": () => 724, // Ironline Rex Regular
+  "bold-spider-steel": () => 724, // Ironline Rex Regular (the Wrekin's base)
   "lawley-star": () => 724, // Ironline Rex Fantasy
   "mynd-pedestal": () => 1100, // Ironline Barrel Hourglass
   // Ironline Bigfoot X: 1400-1800 tops, 2000-2400 tops, then the Double X for 2600+

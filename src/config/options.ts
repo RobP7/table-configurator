@@ -299,8 +299,9 @@ export const TOP_RANGES: TopRangeOption[] = [
       "/wrekin-real/angle-3.jpg",
       "/wrekin-real/angle-4.jpg",
     ],
+    defaultLegId: "bold-spider-steel",
     legGalleries: {
-      "wrekin-star": [
+      "bold-spider-steel": [
         "/wrekin-real/angle-1.jpg",
         "/wrekin-real/angle-2.jpg",
         "/wrekin-real/angle-3.jpg",
@@ -510,18 +511,6 @@ export const LEG_STYLES: LegStyleOption[] = [
     compatibleFinishes: ["steel-black"],
     priceModifier: 0,
     image: "/legs/haughmond-metal-u.jpg",
-  },
-  {
-    id: "wrekin-star",
-    label: "Steel Star Base",
-    description: "Black steel star base",
-    material: "steel",
-    renderStyle: "spider",
-    compatibleShapes: ["rectangular"],
-    compatibleRanges: ["the-wrekin"],
-    compatibleFinishes: ["steel-black"],
-    priceModifier: 0,
-    image: "/legs/wrekin-star.jpg",
   },
   {
     id: "lawley-star",

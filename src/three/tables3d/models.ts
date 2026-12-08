@@ -303,7 +303,7 @@ function buildOakSpider(mat: THREE.MeshStandardMaterial, topUnder: number, rx: n
 function buildSharedLeg(id: string | null, L: number, topUnder: number, kit: OakSpiderKit): THREE.Group | null {
   if (id === "bold-center-double-x") return buildTripleX(topUnder);
   if (id === "haughmond-metal-u" || id === "light-u-steel") return buildUFrame(L, topUnder);
-  if (id === "bold-spider-steel" || id === "wrekin-star") return buildBoldSpider(L, topUnder);
+  if (id === "bold-spider-steel") return buildBoldSpider(L, topUnder);
   if (id === "light-spider-slim-steel" || id === "lawley-star") return buildSlimSpider(L, topUnder);
   if (id && OAK_SPIDERS.includes(id)) return buildOakSpider(kit.mat, topUnder, oakSpiderReach(id, L, topUnder));
   return null;
@@ -527,7 +527,7 @@ export async function createWrekin(): Promise<TableModel> {
     return g;
   }
   const group = new THREE.Group();
-  let top: THREE.Group | null = null, leg: THREE.Group | null = null, legId: string | null = "wrekin-star";
+  let top: THREE.Group | null = null, leg: THREE.Group | null = null, legId: string | null = "bold-spider-steel";
   return {
     group,
     home: { az: -35, el: 14 },
@@ -940,7 +940,7 @@ export const MODEL_LEGS: Record<string, string[]> = {
   "the-mynd": ["mynd-pedestal"],
   "the-caradoc": ["bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel"],
   "the-lawley": ["lawley-star", "light-spider-slim-steel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180"],
-  "the-wrekin": ["wrekin-star", "bold-spider-steel", "light-spider-slim-steel", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "light-u-steel"],
+  "the-wrekin": ["bold-spider-steel", "light-spider-slim-steel", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "light-u-steel"],
   "the-ragleth": ["light-spider-oak-140", "light-spider-oak-180", "bold-center-double-x", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel"],
   "the-haughmond": ["haughmond-trestle", "haughmond-metal-u", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel"],
 };
