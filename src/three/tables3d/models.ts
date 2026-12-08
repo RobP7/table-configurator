@@ -458,13 +458,13 @@ function buildButterflyFrame(topUnder: number): THREE.Group {
   boxAt(g, starSteel, PL.x, PL.t, PL.z, 0, topUnder - PL.t / 2, 0);
   return g;
 }
-/** Place one of the two frames at each end of the table so the feet lean away from the table's centre (`flip` for frames drawn the other way round). */
-function build3dEnds(L: number, topUnder: number, make: (topUnder: number) => THREE.Group, flip = false): THREE.Group {
+/** Place one of the two frames at each end of the table; the butterfly's feet lean away from the table's centre. */
+function build3dEnds(L: number, topUnder: number, make: (topUnder: number) => THREE.Group): THREE.Group {
   const g = new THREE.Group();
   [-1, 1].forEach((e) => {
     const f = make(topUnder);
     f.position.x = e * (L / 2 - 28) * M;
-    if ((e > 0) !== flip) f.rotation.y = Math.PI;
+    if (e > 0) f.rotation.y = Math.PI;
     g.add(f);
   });
   return g;
@@ -613,7 +613,7 @@ function buildSharedLeg(id: string | null, L: number, topUnder: number, kit: Oak
   // Light Spider (Steel): the same frame as the oak Light Spider (same bars, rails and proportions), in black steel.
   if (id === "light-spider-steel") return buildOakSpider(starSteel, topUnder, steelSpiderReach(L, topUnder));
   if (id && OAK_SPIDERS.includes(id)) return buildOakSpider(kit.mat, topUnder, oakSpiderReach(id, L, topUnder));
-  if (id === "ul-3d-x") return build3dEnds(L, topUnder, build3dXFrame, true); // feet angle out, away from the table
+  if (id === "ul-3d-x") return build3dEnds(L, topUnder, build3dXFrame);
   if (id === "ul-3d-butterfly") return build3dEnds(L, topUnder, buildButterflyFrame);
   if (id && FRAMES[id]) return buildEndFrame(FRAMES[id], L, topUnder, kit.mat);
   if (id === "light-spider-compact-steel") return buildCompactSpider(starSteel, topUnder, false);
