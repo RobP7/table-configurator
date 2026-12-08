@@ -531,15 +531,6 @@ const LEG_STYLES: LegStyleOption[] = [
     compatibleFinishes: WOOD_LEG_FINISHES.map((f) => f.id),
     priceModifier: 0,
   },
-  {
-    id: "light-spider-slim-oak-compact",
-    label: "Light Spider Slim 90x90 (Oak)",
-    material: "oak",
-    compatibleShapes: ["oval"],
-    compatibleRanges: ["the-lawley"],
-    compatibleFinishes: WOOD_LEG_FINISHES.map((f) => f.id),
-    priceModifier: 0,
-  },
 ];
 
 const LEG_FINISHES: LegFinishOption[] = [

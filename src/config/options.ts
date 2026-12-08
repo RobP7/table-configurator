@@ -881,18 +881,6 @@ export const LEG_STYLES: LegStyleOption[] = [
   },
   // Compact centre frames (spec: round/oval tops) — offered here on the oval
   // only; the round Mynd keeps its own pedestal.
-  {
-    id: "light-spider-slim-oak-compact",
-    label: "Light Spider Slim 90x90 (Oak)",
-    description: "Compact solid oak center frame, 90x90cm, 6cm material, round/oval tops",
-    material: "oak",
-    renderStyle: "crossbase",
-    compatibleShapes: ["oval"],
-    compatibleRanges: ["the-lawley"],
-    compatibleFinishes: WOOD_LEG_FINISHES.map((f) => f.id),
-    priceModifier: 0,
-    image: "/legs/light-spider-slim-oak-compact.png",
-  },
 ];
 
 export const LEG_FINISHES: LegFinishOption[] = [
