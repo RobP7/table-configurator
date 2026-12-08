@@ -314,6 +314,10 @@ export const TOP_RANGES: TopRangeOption[] = [
     label: "The Wrekin",
     shapeId: "rectangular",
     description: "Solid oak plank dining table",
+    edges: [
+      { id: "straight", label: "Straight", description: "Square, flat edge" },
+      { id: "swiss", label: "Swiss", description: "Edge sweeps away underneath" },
+    ],
     edgeStyle: "straight",
     image: "/tops/the-wrekin.jpg",
     photoGallery: [

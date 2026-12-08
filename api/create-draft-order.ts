@@ -152,7 +152,15 @@ const TOP_RANGES: TopRangeOption[] = [
   },
   { id: "the-caradoc", label: "The Caradoc", shapeId: "rectangular" },
   { id: "the-haughmond", label: "The Haughmond", shapeId: "rectangular" },
-  { id: "the-wrekin", label: "The Wrekin", shapeId: "rectangular" },
+  {
+    id: "the-wrekin",
+    label: "The Wrekin",
+    shapeId: "rectangular",
+    edges: [
+      { id: "straight", label: "Straight" },
+      { id: "swiss", label: "Swiss" },
+    ],
+  },
   { id: "the-lawley", label: "The Lawley", shapeId: "oval" },
   {
     id: "the-shire",

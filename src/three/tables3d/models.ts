@@ -937,7 +937,11 @@ export async function createWrekin(): Promise<TableModel> {
   const topTint = makeTint(), longTint = makeTint(), endTint = makeTint();
   tintable(topMat, topTint, "wrekin-tint"); tintable(longMat, longTint, "wrekin-tint"); tintable(endMat, endTint, "wrekin-tint");
   const profile = (T: number): Pt[] => [[0.22, 0], [0, 0.22], [0, T - 0.5], [0.08, T - 0.2], [0.32, T]];
-  function sideStrip(x0: number, z0: number, x1: number, z1: number, nx: number, nz: number, prof: Pt[], mat: THREE.Material, len: number): THREE.Mesh {
+  // Swiss edge: a thin vertical lip, then the underside sweeps in to a smaller bottom face (the same profile as the Mynd's / Shire's).
+  const SWISS_LIP = 0.7, SWISS_INSET = 3;
+  const swissProfile = (T: number): Pt[] => [[SWISS_INSET, 0], [0, T - SWISS_LIP], [0, T - 0.5], [0.08, T - 0.2], [0.32, T]];
+  let edge = "straight";
+  function sideStrip(x0: number, z0: number, x1: number, z1: number, nx: number, nz: number, prof: Pt[], mat: THREE.Material, len: number, mitre = false): THREE.Mesh {
     const dx = x1 - x0, dz = z1 - z0, el = Math.hypot(dx, dz), tx = dx / el, tz = dz / el;
     const pos: number[] = [], uv: number[] = [], idx: number[] = [];
     const plen = [0];
@@ -946,7 +950,7 @@ export async function createWrekin(): Promise<TableModel> {
     prof.forEach(([ins, h], k) => {
       const frac = plen[prof.length - 1 - k] / total;
       for (let s = 0; s <= nseg; s++) {
-        const t = s / nseg, a = -ins + (el + 2 * ins) * t;
+        const t = s / nseg, a = mitre ? ins + (el - 2 * ins) * t : -ins + (el + 2 * ins) * t;
         pos.push((x0 + tx * a + nx * ins) * M, h * M, (z0 + tz * a + nz * ins) * M);
         uv.push(((a + ins) / 26) * (el / len), 1 - frac);
       }
@@ -958,20 +962,21 @@ export async function createWrekin(): Promise<TableModel> {
     return new THREE.Mesh(geo(pos, uv, idx), mat);
   }
   function buildTop(L: number, Wd: number): THREE.Group {
-    const T = D.topT, prof = profile(T), g = new THREE.Group(), hl = L / 2, hw = Wd / 2, ins = 0.32;
-    const capGeo = (y: number) => {
-      const pg = new THREE.PlaneGeometry((L - 2 * ins) * M, (Wd - 2 * ins) * M);
+    const swiss = edge === "swiss";
+    const T = D.topT, prof = swiss ? swissProfile(T) : profile(T), g = new THREE.Group(), hl = L / 2, hw = Wd / 2, ins = 0.32;
+    const capGeo = (y: number, inset = ins) => {
+      const pg = new THREE.PlaneGeometry((L - 2 * inset) * M, (Wd - 2 * inset) * M);
       pg.rotateX(-Math.PI / 2);
       const uv = pg.attributes.uv, p = pg.attributes.position;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / M / L + 0.5, 0.5 - p.getZ(i) / M / Wd);
       pg.translate(0, y * M, 0);
       return pg;
     };
-    g.add(new THREE.Mesh(capGeo(T), topMat), new THREE.Mesh(capGeo(0), topMat));
-    g.add(sideStrip(-hl, hw, hl, hw, 0, -1, prof, longMat, L));
-    g.add(sideStrip(hl, -hw, -hl, -hw, 0, 1, prof, longMat, L));
-    g.add(sideStrip(hl, hw, hl, -hw, -1, 0, prof, endMat, Wd));
-    g.add(sideStrip(-hl, -hw, -hl, hw, 1, 0, prof, endMat, Wd));
+    g.add(new THREE.Mesh(capGeo(T), topMat), new THREE.Mesh(capGeo(0, swiss ? SWISS_INSET : ins), topMat));
+    g.add(sideStrip(-hl, hw, hl, hw, 0, -1, prof, longMat, L, swiss));
+    g.add(sideStrip(hl, -hw, -hl, -hw, 0, 1, prof, longMat, L, swiss));
+    g.add(sideStrip(hl, hw, hl, -hw, -1, 0, prof, endMat, Wd, swiss));
+    g.add(sideStrip(-hl, -hw, -hl, hw, 1, 0, prof, endMat, Wd, swiss));
     g.children.forEach((m) => { m.castShadow = true; m.receiveShadow = true; });
     g.position.y = (D.height - D.topT) * M;
     return g;
@@ -988,6 +993,7 @@ export async function createWrekin(): Promise<TableModel> {
       top = buildTop(L, D.width); group.add(top);
     },
     setLeg(id) { legId = id; },
+    setEdge(id) { edge = id === "swiss" ? "swiss" : "straight"; },
     setLegFinish(id) { spider.setFinish(id); },
     setTopFinish(id) {
       const f = (id && (wrekinFinishes.finishes as Record<string, { lin: number[]; cv: number }>)[id]) || null;
