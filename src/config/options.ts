@@ -538,7 +538,7 @@ export const LEG_STYLES: LegStyleOption[] = [
     material: "steel",
     renderStyle: "pedestal",
     compatibleShapes: ["oval"],
-    compatibleRanges: ["the-shire"],
+    compatibleRanges: ["the-shire", "the-lawley"],
     tableLengthRange: [160, 240],
     compatibleFinishes: STEEL_LEG_FINISH_IDS,
     priceModifier: 0,

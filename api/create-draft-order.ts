@@ -283,7 +283,7 @@ const LEG_STYLES: LegStyleOption[] = [
     label: "Open Barrel",
     material: "steel",
     compatibleShapes: ["oval"],
-    compatibleRanges: ["the-shire"],
+    compatibleRanges: ["the-shire", "the-lawley"],
     tableLengthRange: [160, 240],
     compatibleFinishes: STEEL_LEG_FINISH_IDS,
     priceModifier: 0,
