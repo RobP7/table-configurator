@@ -227,12 +227,16 @@ export const SIZES: SizeOption[] = [
   { id: "shire-280", label: "280cm", shapeId: "oval", length: 280, width: 120, priceModifier: 1846, compatibleRanges: ["the-shire"] },
   { id: "shire-300", label: "300cm", shapeId: "oval", length: 300, width: 120, priceModifier: 1946, compatibleRanges: ["the-shire"] },
 
-  // Round (diameter) — The Mynd's three confirmed sizes.
+  // Round (diameter) — The Mynd: Ø100-120 confirmed; Ø130-160 added with prices extrapolated from the supplier's per-10cm step.
   // priceModifier is relative to the round shape's £849 basePrice, so the
   // total comes out to the real price list: £1349 / £1595 / £1695.
   { id: "round-100", label: "Ø 100 cm", shapeId: "round", length: 100, width: 100, priceModifier: 500 },
   { id: "round-110", label: "Ø 110 cm", shapeId: "round", length: 110, width: 110, priceModifier: 746 },
   { id: "round-120", label: "Ø 120 cm", shapeId: "round", length: 120, width: 120, priceModifier: 846 },
+  { id: "round-130", label: "Ø 130 cm", shapeId: "round", length: 130, width: 130, priceModifier: 1146 },
+  { id: "round-140", label: "Ø 140 cm", shapeId: "round", length: 140, width: 140, priceModifier: 1196 },
+  { id: "round-150", label: "Ø 150 cm", shapeId: "round", length: 150, width: 150, priceModifier: 1246 },
+  { id: "round-160", label: "Ø 160 cm", shapeId: "round", length: 160, width: 160, priceModifier: 1296 },
 ];
 
 // Ranges are shape-scoped product lines, added one at a time as real
@@ -523,10 +527,11 @@ export const LEG_STYLES: LegStyleOption[] = [
   {
     id: "mynd-pedestal",
     label: "The Tulip",
-    description: "Central pedestal base, \u00d8110-120cm tops",
+    description: "Central pedestal base for round tops",
     material: "steel",
     renderStyle: "pedestal",
     compatibleShapes: ["round"],
+    compatibleSizes: ["round-100", "round-110", "round-120", "round-130"],
     compatibleFinishes: ["steel-black", "steel-white"],
     priceModifier: 0,
     image: "/legs/bold-infinity.jpg",
@@ -573,6 +578,7 @@ export const LEG_STYLES: LegStyleOption[] = [
     material: "steel",
     renderStyle: "pedestal",
     compatibleShapes: ["round"],
+    compatibleSizes: ["round-100", "round-110", "round-120", "round-130"],
     compatibleFinishes: STEEL_LEG_FINISH_IDS,
     priceModifier: 0,
     image: "/legs/bold-center-post.png",

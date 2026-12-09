@@ -138,6 +138,10 @@ const SIZES: SizeOption[] = [
   { id: "round-100", label: "Ø 100 cm", shapeId: "round", length: 100, priceModifier: 500 },
   { id: "round-110", label: "Ø 110 cm", shapeId: "round", length: 110, priceModifier: 746 },
   { id: "round-120", label: "Ø 120 cm", shapeId: "round", length: 120, priceModifier: 846 },
+  { id: "round-130", label: "Ø 130 cm", shapeId: "round", length: 130, priceModifier: 1146 },
+  { id: "round-140", label: "Ø 140 cm", shapeId: "round", length: 140, priceModifier: 1196 },
+  { id: "round-150", label: "Ø 150 cm", shapeId: "round", length: 150, priceModifier: 1246 },
+  { id: "round-160", label: "Ø 160 cm", shapeId: "round", length: 160, priceModifier: 1296 },
 ];
 
 const TOP_RANGES: TopRangeOption[] = [
@@ -275,6 +279,7 @@ const LEG_STYLES: LegStyleOption[] = [
     label: "The Tulip",
     material: "steel",
     compatibleShapes: ["round"],
+    compatibleSizes: ["round-100", "round-110", "round-120", "round-130"],
     compatibleFinishes: ["steel-black", "steel-white"],
     priceModifier: 0,
   },
@@ -309,6 +314,7 @@ const LEG_STYLES: LegStyleOption[] = [
     label: "Bold Center Post",
     material: "steel",
     compatibleShapes: ["round"],
+    compatibleSizes: ["round-100", "round-110", "round-120", "round-130"],
     compatibleFinishes: STEEL_LEG_FINISH_IDS,
     priceModifier: 0,
   },
@@ -747,6 +753,10 @@ const RANGE_PRICING: Record<string, RangePricing> = {
       { length: 100, top: 722.12, leg: 1100 },
       { length: 110, top: 789.38, leg: 1100 },
       { length: 120, top: 856.64, leg: 1100 },
+      { length: 130, top: 923.9, leg: 1100 },
+      { length: 140, top: 991.16, leg: 1100 },
+      { length: 150, top: 1058.42, leg: 1100 },
+      { length: 160, top: 1125.68, leg: 1100 },
     ],
   },
 };

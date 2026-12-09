@@ -115,6 +115,10 @@ export const RANGE_PRICING: Record<string, RangePricing> = {
       { length: 100, top: 722.12, leg: 1100 },
       { length: 110, top: 789.38, leg: 1100 },
       { length: 120, top: 856.64, leg: 1100 },
+      { length: 130, top: 923.9, leg: 1100 },
+      { length: 140, top: 991.16, leg: 1100 },
+      { length: 150, top: 1058.42, leg: 1100 },
+      { length: 160, top: 1125.68, leg: 1100 },
     ],
   },
 };

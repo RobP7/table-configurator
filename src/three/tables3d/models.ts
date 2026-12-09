@@ -1218,7 +1218,7 @@ export async function createMynd(env: THREE.Texture | null): Promise<TableModel>
   return {
     group,
     home: { az: 0, el: 16 },
-    dist: () => 4.1, // fixed, so a bigger diameter really looks bigger on screen
+    dist: (L) => 4.1 + Math.max(0, L - 120) * 0.025, // fixed up to Ø120 so a bigger diameter looks bigger; eased out beyond so Ø160 still fits
     setLength(L) { diameter = L; rebuildTop(); },
     setEdge(id) { edge = id === "swiss" ? "swiss" : "straight"; rebuildTop(); },
     setLeg(id) { legId = id; rebuildLeg(); },
