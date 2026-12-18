@@ -16,7 +16,7 @@ export function RealPhotoGallery({ images, label, note }: RealPhotoGalleryProps)
   return (
     <div className="real-gallery">
       <div className="real-gallery__main">
-        <img src={images[index]} alt={`${label} — angle ${index + 1}`} className="real-gallery__image" />
+        <img src={images[index]} alt={`${label} - angle ${index + 1}`} className="real-gallery__image" />
         {note && <p className="real-gallery__note">{note}</p>}
         {images.length > 1 && (
           <>

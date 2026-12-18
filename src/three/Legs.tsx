@@ -15,10 +15,10 @@ interface LegsProps extends LegMaterialProps {
   width: number; // meters
   tableHeight: number; // meters
   topThickness: number; // meters
-  image?: string; // real leg photo — texture-mapped on styles that support it
+  image?: string; // real leg photo - texture-mapped on styles that support it
 }
 
-// Wraps the real leg photo around a beam's cylindrical surface — the
+// Wraps the real leg photo around a beam's cylindrical surface - the
 // default cylinder UV (U = around the circumference, V = along the
 // length) tiles cleanly, unlike trying to wrap a photo around the
 // irregular rectangular tabletop edge.
@@ -95,7 +95,7 @@ function Beam({
   z1: number;
   radius: number;
   image?: string;
-  // Flat-faced square box-section instead of a round tube — real steel
+  // Flat-faced square box-section instead of a round tube - real steel
   // table legs are very often box-section, not round bar.
   square?: boolean;
 }) {
@@ -123,9 +123,9 @@ function Beam({
   );
 }
 
-// General beam between two arbitrary 3D points — needed for "spider" hub legs
+// General beam between two arbitrary 3D points - needed for "spider" hub legs
 // (which radiate diagonally, varying x and z at once) and the "tripleX"
-// zigzag chain (which leans along x as y varies, holding z constant) —
+// zigzag chain (which leans along x as y varies, holding z constant) -
 // unlike Beam, which only varies y/z at a fixed x.
 function Leg3D({
   from,
@@ -189,7 +189,7 @@ export function Legs({
   const sides: number[] = [-halfL, halfL];
 
   // Called unconditionally (rules of hooks) even though only the "pedestal"
-  // branch below uses it — a smooth curved trumpet/tulip profile revolved
+  // branch below uses it - a smooth curved trumpet/tulip profile revolved
   // around the vertical axis, not stacked flat discs.
   const pedestalGeometry = useMemo(() => {
     const H = legHeight;
@@ -387,11 +387,11 @@ export function Legs({
 
   if (renderStyle === "tripleX") {
     // Real product ("Bold Center X Stahl") is a zigzag CHAIN of 4 straight
-    // beams on one shared base plate — 4 mounting plates under the
+    // beams on one shared base plate - 4 mounting plates under the
     // tabletop, each beam leaning along the table's length so consecutive
     // beams cross each other, producing 3 crossing points from 4 beams.
     // NOT 3 independent X-pairs splayed sideways in Z (what this used to
-    // build) — that was a different structure entirely, not just
+    // build) - that was a different structure entirely, not just
     // different proportions, confirmed against the manufacturer's own
     // isolated product photo of the bare frame.
     const barSide = 0.045;
@@ -445,10 +445,10 @@ export function Legs({
   }
 
   if (renderStyle === "pedestal") {
-    // Fixed base size regardless of table diameter — a single pedestal base
+    // Fixed base size regardless of table diameter - a single pedestal base
     // supports a small size range on the real product, only the top resizes.
     // Smooth curved trumpet/tulip profile (not stacked flat discs). LatheGeometry
-    // doesn't cap its ends, so the top is capped explicitly — otherwise the
+    // doesn't cap its ends, so the top is capped explicitly - otherwise the
     // hollow opening lets the (double-sided) tabletop underside show through.
     return (
       <group>

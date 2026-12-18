@@ -95,7 +95,7 @@ export interface LegChangeNotice {
 interface ConfigState {
   shapeId: ShapeId;
   sizeId: string;
-  // Null when the current shape has no product range yet — oval starts out
+  // Null when the current shape has no product range yet - oval starts out
   // this way until a real range is added for it.
   topRangeId: string | null;
   edgeId: string;

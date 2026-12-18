@@ -150,7 +150,7 @@ function boxBar(a: number[], b: number[], wide: number, thin: number, lo: number
 }
 
 // =====================================================================================
-// LEGS SHARED BETWEEN TABLES — any built leg the catalogue offers for a top can be shown on it
+// LEGS SHARED BETWEEN TABLES - any built leg the catalogue offers for a top can be shown on it
 // =====================================================================================
 // Steel triple-X base (fitted to the Caradoc photos). `topUnder` = height of the underside of the top (cm).
 const txSteel = new THREE.MeshStandardMaterial({ color: 0x4c4640, roughness: 0.5, metalness: 0.3 });
@@ -235,7 +235,7 @@ function buildSlimSpider(L: number, topUnder: number): THREE.Group {
   return g;
 }
 
-// Steel U-frame (Steel U-Frame / Light U): two U legs, one each end, fitted to the product photos —
+// Steel U-frame (Steel U-Frame / Light U): two U legs, one each end, fitted to the product photos -
 // camera solved from the photographed table's box, then floor/underside points back-projected.
 // 60cm wide across, 8cm square tube, outer face 24cm in from the end, with a mounting plate and cross-bracket.
 const uSteel = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.5, metalness: 0.3 });
@@ -562,7 +562,7 @@ function buildRexLong(id: string, L: number, topUnder: number): THREE.Group {
   return g;
 }
 
-// Conference Adjust: height-adjustable frame — two U-shaped end legs joined by a rectangular top frame.
+// Conference Adjust: height-adjustable frame - two U-shaped end legs joined by a rectangular top frame.
 function buildConferenceFrame(L: number, topUnder: number): THREE.Group {
   const g = new THREE.Group(), T = 5, W = 76;
   const hf = topUnder - 5;
@@ -703,7 +703,7 @@ function buildSharedLeg(id: string | null, L: number, topUnder: number, kit: Oak
 }
 
 // =====================================================================================
-// THE CARADOC — live-edge oak, steel triple-X base
+// THE CARADOC - live-edge oak, steel triple-X base
 // =====================================================================================
 export async function createCaradoc(): Promise<TableModel> {
   const D = { width: 100, height: 75, topT: 4, photoL: 260 };
@@ -795,7 +795,7 @@ export async function createCaradoc(): Promise<TableModel> {
 }
 
 // =====================================================================================
-// THE LAWLEY — pebble-shaped oak top, steel spider leg
+// THE LAWLEY - pebble-shaped oak top, steel spider leg
 // =====================================================================================
 export async function createLawley(): Promise<TableModel> {
   const D = { width: 100, height: 75, topT: 3.0 };
@@ -871,7 +871,7 @@ export async function createLawley(): Promise<TableModel> {
 }
 
 // =====================================================================================
-// THE SHIRE — solid oak oval, straight edge, open steel barrel leg (barrel to 240cm; every oval leg fits)
+// THE SHIRE - solid oak oval, straight edge, open steel barrel leg (barrel to 240cm; every oval leg fits)
 // =====================================================================================
 /** Barrel (open) leg: an oval cone, base 100 x 55cm, tapering to 76 x 42 under the top, with an oval window straight through it. */
 const BARREL = { a0: 50, b0: 27.5, a1: 38, b1: 21, p: 0.85, hole: { cy: 0.47, a: 25, b: 14.5, rot: 22 } };
@@ -1012,7 +1012,7 @@ export async function createShire(): Promise<TableModel> {
 }
 
 // =====================================================================================
-// THE WREKIN — solid oak plank, steel star base (standard leg 160–220, longer leg 240–300)
+// THE WREKIN - solid oak plank, steel star base (standard leg 160–220, longer leg 240–300)
 // =====================================================================================
 export async function createWrekin(): Promise<TableModel> {
   const D = { width: 91, height: 75, topT: 5.1 };
@@ -1097,7 +1097,7 @@ export async function createWrekin(): Promise<TableModel> {
 }
 
 // =====================================================================================
-// THE RAGLETH — live-edge oak, solid oak spider leg (Light Spider 140 / 180)
+// THE RAGLETH - live-edge oak, solid oak spider leg (Light Spider 140 / 180)
 // =====================================================================================
 export async function createRagleth(): Promise<TableModel> {
   const D = { width: 90, height: 75, topT: 6.5 };
@@ -1196,7 +1196,7 @@ export async function createRagleth(): Promise<TableModel> {
 }
 
 // =====================================================================================
-// THE MYND — round oak top on a black Tulip pedestal
+// THE MYND - round oak top on a black Tulip pedestal
 // =====================================================================================
 export async function createMynd(env: THREE.Texture | null): Promise<TableModel> {
   const WHITE = { color: 0xdcd9d4, rough: 0.5, env: 0.15 };
@@ -1327,7 +1327,7 @@ export async function createMynd(env: THREE.Texture | null): Promise<TableModel>
 }
 
 // =====================================================================================
-// THE HAUGHMOND — thick reclaimed-oak slab on wooden trestle legs
+// THE HAUGHMOND - thick reclaimed-oak slab on wooden trestle legs
 // =====================================================================================
 export async function createHaughmond(): Promise<TableModel> {
   const D = { width: 90, height: 75, topT: 7.6 };
@@ -1365,7 +1365,7 @@ export async function createHaughmond(): Promise<TableModel> {
     const T = D.topT, W = D.width;
     const g = new THREE.BoxGeometry(L * M, T * M, W * M);
     const uv = g.attributes.uv;
-    // BoxGeometry face order: +x, -x, +y, -y, +z, -z — scale the long-side photos along the length
+    // BoxGeometry face order: +x, -x, +y, -y, +z, -z - scale the long-side photos along the length
     for (let gi = 4; gi <= 5; gi++) {
       const grp = g.groups[gi];
       for (let k = grp.start; k < grp.start + grp.count; k++) { const vi = g.index!.getX(k); uv.setX(vi, uv.getX(vi) * (L / 184.5)); }

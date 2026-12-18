@@ -1,11 +1,11 @@
-// Vercel serverless function — GET /api/shopify-install
+// Vercel serverless function - GET /api/shopify-install
 //
 // One-time helper: redirects to Shopify's OAuth consent screen so we can get
 // a real Admin API access token without hunting for a "reveal token" button
 // that doesn't exist for this app type. Visit this URL once in a browser,
 // approve on your store, and /api/shopify-oauth-callback shows you the token.
 //
-// Required environment variables (set in Vercel project settings — never
+// Required environment variables (set in Vercel project settings - never
 // commit these or paste them in chat):
 //   SHOPIFY_STORE_DOMAIN  e.g. "ufavp1-z0.myshopify.com"
 //   SHOPIFY_CLIENT_ID     from the app's Credentials page

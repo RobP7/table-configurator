@@ -7,7 +7,7 @@ import { preloadLeg, MODEL_FACTORIES, type TableModel } from "./models";
 interface Props {
   /** Range id, e.g. "the-wrekin". */
   rangeId: string;
-  /** Table length in cm — the model is rebuilt to this length. */
+  /** Table length in cm - the model is rebuilt to this length. */
   lengthCm: number;
   /** Selected catalogue leg id (the model shows the matching leg when it has one). */
   legId: string | null;

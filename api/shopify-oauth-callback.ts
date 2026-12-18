@@ -1,12 +1,12 @@
-// Vercel serverless function — GET /api/shopify-oauth-callback
+// Vercel serverless function - GET /api/shopify-oauth-callback
 //
 // Finishes the one-time OAuth handshake started by /api/shopify-install:
 // verifies the request really came from Shopify, exchanges the authorization
 // code for a real Admin API access token, and shows it on screen ONCE so you
 // can copy it into SHOPIFY_ADMIN_API_TOKEN in Vercel. Delete both this file
-// and shopify-install.ts once you've done that — their job is done.
+// and shopify-install.ts once you've done that - their job is done.
 //
-// Required environment variables (set in Vercel project settings — never
+// Required environment variables (set in Vercel project settings - never
 // commit these or paste them in chat):
 //   SHOPIFY_STORE_DOMAIN  e.g. "ufavp1-z0.myshopify.com"
 //   SHOPIFY_CLIENT_ID     from the app's Credentials page
@@ -54,12 +54,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const state = getParam(req.query.state);
 
   if (!code || !shop || !hmac) {
-    res.status(400).send(htmlPage("<p>Missing code/shop/hmac in callback — did you reach this page directly instead of via /api/shopify-install?</p>"));
+    res.status(400).send(htmlPage("<p>Missing code/shop/hmac in callback - did you reach this page directly instead of via /api/shopify-install?</p>"));
     return;
   }
 
   if (shop !== storeDomain) {
-    res.status(400).send(htmlPage(`<p>Unexpected shop (${shop}) — expected ${storeDomain}.</p>`));
+    res.status(400).send(htmlPage(`<p>Unexpected shop (${shop}) - expected ${storeDomain}.</p>`));
     return;
   }
 
@@ -70,7 +70,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     .find((c) => c.startsWith("shopify_oauth_state="))
     ?.split("=")[1];
   if (!state || state !== cookieState) {
-    res.status(400).send(htmlPage("<p>State mismatch — this request didn't originate from /api/shopify-install. Start again there.</p>"));
+    res.status(400).send(htmlPage("<p>State mismatch - this request didn't originate from /api/shopify-install. Start again there.</p>"));
     return;
   }
 
@@ -87,7 +87,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (computedHmac !== hmac) {
     res.status(400).send(
       htmlPage(`
-        <p>HMAC verification failed — the secret Vercel is using doesn't match what Shopify signed with.</p>
+        <p>HMAC verification failed - the secret Vercel is using doesn't match what Shopify signed with.</p>
         <p>This usually means SHOPIFY_CLIENT_SECRET in Vercel is stale (e.g. you rotated the secret in Shopify
         but didn't update Vercel with the new value, or there's a copy-paste mismatch).</p>
         <p>Diagnostic (safe to share, not the secret itself): the secret currently loaded is
@@ -121,7 +121,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       <h1>Connected ✓</h1>
       <p>Copy this token into Vercel → Project Settings → Environment Variables, as <code>SHOPIFY_ADMIN_API_TOKEN</code>:</p>
       <code class="token">${data.access_token}</code>
-      <p>Then redeploy, and delete <code>api/shopify-install.ts</code> and <code>api/shopify-oauth-callback.ts</code> from the repo — they've done their job and shouldn't stay live.</p>
+      <p>Then redeploy, and delete <code>api/shopify-install.ts</code> and <code>api/shopify-oauth-callback.ts</code> from the repo - they've done their job and shouldn't stay live.</p>
     `)
   );
 }

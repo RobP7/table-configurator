@@ -24,21 +24,21 @@ export interface SizeOption {
   shapeId: ShapeId;
   length: number; // cm (diameter for round tops)
   width: number; // cm (equals length for round tops)
-  priceModifier: number; // legacy fallback only — table prices come from config/pricing.ts
+  priceModifier: number; // legacy fallback only - table prices come from config/pricing.ts
   // If set, restricts this size to only these TopRangeOption ids (within
-  // shapeId) — used once a shape has more than one range with different
+  // shapeId) - used once a shape has more than one range with different
   // size spans. Omitted means compatible with every range of that shape.
   compatibleRanges?: string[];
 }
 
-// Real edge/silhouette profile per series — drives which procedural 3D
+// Real edge/silhouette profile per series - drives which procedural 3D
 // geometry gets built, since a flat photo alone can't convey a live edge,
 // bevel, chamfer, or organic silhouette.
 export type TopEdgeStyle = "straight" | "bevel" | "tree" | "chamfer" | "roundedCorners" | "pebble";
 
-// A Range is a product line (e.g. "The Mynd") — its shape, silhouette, and
+// A Range is a product line (e.g. "The Mynd") - its shape, silhouette, and
 // reference photo. A Color is a finish applied on top of a range (e.g. one
-// of 40 Rubio oil colors) — kept as a separate, shareable list so multiple
+// of 40 Rubio oil colors) - kept as a separate, shareable list so multiple
 // ranges can reuse the same color palette via compatibleRanges.
 export interface TopEdgeOption {
   id: string;
@@ -61,7 +61,7 @@ export interface TopRangeOption {
   // A set of real uploaded photos of the actual product from different
   // angles, shown as a clickable gallery instead of any 3D render. Used
   // when the procedural geometry can't be trusted to match the real
-  // product closely enough — the photos are the source of truth here, not
+  // product closely enough - the photos are the source of truth here, not
   // an approximation of them.
   photoGallery?: string[];
   // Per-leg-style galleries (keyed by LEG_STYLES id), used instead of
@@ -85,7 +85,7 @@ export interface TopColorOption {
   color: string;
   roughness: number;
   metalness: number;
-  priceModifier: number; // placeholder — replace with real price list
+  priceModifier: number; // placeholder - replace with real price list
   compatibleRanges: string[]; // TopRangeOption ids this color applies to
   image?: string; // real swatch photo, path under /public, e.g. "/tops/finish-walnut.jpg"
 }
@@ -103,23 +103,23 @@ export interface LegStyleOption {
   renderStyle: LegRenderStyle;
   compatibleShapes: ShapeId[];
   // If set, restricts this leg to only these SIZES ids (within compatibleShapes).
-  // Omitted means compatible with every size of the compatible shape(s) —
+  // Omitted means compatible with every size of the compatible shape(s) -
   // used for legs whose source spec didn't give an exact supported span.
   compatibleSizes?: string[];
   // If set, restricts this leg to only these TopRangeOption ids. Omitted
   // means it fits every range of its compatible shape(s).
   compatibleRanges?: string[];
-  // If set, only offered for table lengths (cm) within [min, max] — from the
+  // If set, only offered for table lengths (cm) within [min, max] - from the
   // supplier's stated span for that frame.
   tableLengthRange?: [number, number];
   // If set, restricts the Leg Finish step to only these LEG_FINISHES ids
   // (e.g. a pedestal that only comes in black/white, not the full steel
   // palette). Omitted means every finish matching this leg's material.
   compatibleFinishes?: string[];
-  priceModifier: number; // placeholder — replace with real price list
+  priceModifier: number; // placeholder - replace with real price list
   image?: string; // option-card product photo, path under /public, e.g. "/legs/light-x-oak.png"
   // A clean close-up crop of just the metal/wood surface (no background, no
-  // seams), texture-mapped onto the 3D leg geometry — distinct from `image`
+  // seams), texture-mapped onto the 3D leg geometry - distinct from `image`
   // above, which is the full product photo shown in the option card.
   textureImage?: string;
 }
@@ -131,15 +131,15 @@ export interface LegFinishOption {
   color: string;
   roughness: number;
   metalness: number;
-  priceModifier: number; // placeholder — replace with real price list
-  image?: string; // swatch photo — shown as a compact swatch grid when set
+  priceModifier: number; // placeholder - replace with real price list
+  image?: string; // swatch photo - shown as a compact swatch grid when set
 }
 
 export interface ShapeOption {
   id: ShapeId;
   label: string;
   description: string;
-  basePrice: number; // placeholder — replace with real price list
+  basePrice: number; // placeholder - replace with real price list
 }
 
 export const SHAPES: ShapeOption[] = [
@@ -166,7 +166,7 @@ export const SHAPES: ShapeOption[] = [
 // Sizes are shape-scoped: a round top only ever offers diameters, an oval
 // top offers its own length x width range, etc. Filtered by shapeId in the UI.
 export const SIZES: SizeOption[] = [
-  // The Caradoc — 160cm to 280cm, listed in ascending order (the first entry
+  // The Caradoc - 160cm to 280cm, listed in ascending order (the first entry
   // is the default selection when switching to this shape). Rectangular
   // basePrice is £899, so these modifiers give £2199 (160cm) to £3899 (280cm)
   // in near-even steps (£283-284 per 20cm, rounded to whole pounds).
@@ -178,7 +178,7 @@ export const SIZES: SizeOption[] = [
   { id: "caradoc-260x100", label: "260 x 100 cm", shapeId: "rectangular", length: 260, width: 100, priceModifier: 2717, compatibleRanges: ["the-caradoc"] },
   { id: "caradoc-280x100", label: "280 x 100 cm", shapeId: "rectangular", length: 280, width: 100, priceModifier: 3000, compatibleRanges: ["the-caradoc"] },
 
-  // The Haughmond — 160cm to 300cm. Rectangular basePrice is £899, so the
+  // The Haughmond - 160cm to 300cm. Rectangular basePrice is £899, so the
   // modifiers give the real price list: £2,499 (160cm) up to £3,985 (300cm).
   // Width isn't specified for this range; 100 is only used if a 3D render
   // is ever shown (the Haughmond uses real photos).
@@ -191,7 +191,7 @@ export const SIZES: SizeOption[] = [
   { id: "haughmond-280", label: "280cm", shapeId: "rectangular", length: 280, width: 100, priceModifier: 2876, compatibleRanges: ["the-haughmond"] },
   { id: "haughmond-300", label: "300cm", shapeId: "rectangular", length: 300, width: 100, priceModifier: 3086, compatibleRanges: ["the-haughmond"] },
 
-  // The Wrekin — 160cm to 300cm. Rectangular basePrice is £899, so these
+  // The Wrekin - 160cm to 300cm. Rectangular basePrice is £899, so these
   // modifiers give the real price list: £2,099 (160cm) up to £3,499 (300cm).
   { id: "wrekin-160", label: "160cm", shapeId: "rectangular", length: 160, width: 100, priceModifier: 1200, compatibleRanges: ["the-wrekin"] },
   { id: "wrekin-180", label: "180cm", shapeId: "rectangular", length: 180, width: 100, priceModifier: 1396, compatibleRanges: ["the-wrekin"] },
@@ -203,7 +203,7 @@ export const SIZES: SizeOption[] = [
   { id: "wrekin-300", label: "300cm", shapeId: "rectangular", length: 300, width: 100, priceModifier: 2600, compatibleRanges: ["the-wrekin"] },
 
 
-  // The Ragleth — 160cm to 300cm. Rectangular basePrice is £899, so these
+  // The Ragleth - 160cm to 300cm. Rectangular basePrice is £899, so these
   // modifiers give the real price list: £2,699 (160cm) up to £4,095 (300cm).
   { id: "ragleth-160", label: "160cm", shapeId: "rectangular", length: 160, width: 100, priceModifier: 1800, compatibleRanges: ["the-ragleth"] },
   { id: "ragleth-180", label: "180cm", shapeId: "rectangular", length: 180, width: 100, priceModifier: 1996, compatibleRanges: ["the-ragleth"] },
@@ -214,7 +214,7 @@ export const SIZES: SizeOption[] = [
   { id: "ragleth-280", label: "280cm", shapeId: "rectangular", length: 280, width: 100, priceModifier: 2980, compatibleRanges: ["the-ragleth"] },
   { id: "ragleth-300", label: "300cm", shapeId: "rectangular", length: 300, width: 100, priceModifier: 3196, compatibleRanges: ["the-ragleth"] },
 
-  // The Lawley — oval basePrice is £999, so these modifiers give the real
+  // The Lawley - oval basePrice is £999, so these modifiers give the real
   // price list: £1,899 (160cm) up to £3,079 (280cm). Width isn't specified
   // (only used if a 3D render were ever shown; the Lawley uses real photos).
   { id: "lawley-160", label: "160cm", shapeId: "oval", length: 160, width: 90, priceModifier: 900, compatibleRanges: ["the-lawley"] },
@@ -225,7 +225,7 @@ export const SIZES: SizeOption[] = [
   { id: "lawley-260", label: "260cm", shapeId: "oval", length: 260, width: 90, priceModifier: 1890, compatibleRanges: ["the-lawley"] },
   { id: "lawley-280", label: "280cm", shapeId: "oval", length: 280, width: 90, priceModifier: 2080, compatibleRanges: ["the-lawley"] },
 
-  // The Shire — Castle Collection oval, straight edge, 200cm to 300cm (the supplier makes no 160/180). 110cm wide up to
+  // The Shire - Castle Collection oval, straight edge, 200cm to 300cm (the supplier makes no 160/180). 110cm wide up to
   // 240cm, 120cm wide from 260cm. Real prices come from config/pricing.ts (RANGE_PRICING); the modifier is a fallback only.
   { id: "shire-160", label: "160cm", shapeId: "oval", length: 160, width: 100, priceModifier: 1296, compatibleRanges: ["the-shire"] },
   { id: "shire-180", label: "180cm", shapeId: "oval", length: 180, width: 100, priceModifier: 1396, compatibleRanges: ["the-shire"] },
@@ -236,7 +236,7 @@ export const SIZES: SizeOption[] = [
   { id: "shire-280", label: "280cm", shapeId: "oval", length: 280, width: 120, priceModifier: 1846, compatibleRanges: ["the-shire"] },
   { id: "shire-300", label: "300cm", shapeId: "oval", length: 300, width: 120, priceModifier: 1946, compatibleRanges: ["the-shire"] },
 
-  // Round (diameter) — The Mynd: Ø100-120 confirmed; Ø130-160 added with prices extrapolated from the supplier's per-10cm step.
+  // Round (diameter) - The Mynd: Ø100-120 confirmed; Ø130-160 added with prices extrapolated from the supplier's per-10cm step.
   // priceModifier is relative to the round shape's £849 basePrice, so the
   // total comes out to the real price list: £1349 / £1595 / £1695.
   { id: "round-100", label: "Ø 100 cm", shapeId: "round", length: 100, width: 100, priceModifier: 500 },
@@ -274,7 +274,7 @@ export const TOP_RANGES: TopRangeOption[] = [
     description: "Rectangular live-edge oak dining table",
     edgeStyle: "tree",
     image: "/tops/the-caradoc.jpg",
-    bespokeSizeNote: "Need something longer than 280cm? Larger bespoke sizes are available on request — get in touch.",
+    bespokeSizeNote: "Need something longer than 280cm? Larger bespoke sizes are available on request - get in touch.",
     photoGallery: [
       "/caradoc-real/angle-1.jpg",
       "/caradoc-real/angle-2.jpg",
@@ -307,7 +307,7 @@ export const TOP_RANGES: TopRangeOption[] = [
     defaultTopColorId: "mynd-dark-roast",
     defaultLegFinishId: "wood-leg-dark-roast",
     // Shown when the selected leg has no photos of its own (e.g. the
-    // triple X-base) — with an "illustrative" note.
+    // triple X-base) - with an "illustrative" note.
     photoGallery: [
       "/haughmond-real/metal-1.jpg",
       "/haughmond-real/metal-2.jpg",
@@ -398,7 +398,7 @@ export const TOP_RANGES: TopRangeOption[] = [
     edgeStyle: "tree",
     image: "/tops/the-ragleth.jpg",
     // The base in the photos is the Light Spider (Oak) frame, offered here
-    // in both its sizes — open on the 140.
+    // in both its sizes - open on the 140.
     defaultLegId: "light-spider-oak-140",
     photoGallery: [
       "/ragleth-real/angle-1.jpg",
@@ -426,7 +426,7 @@ export const TOP_RANGES: TopRangeOption[] = [
   },
 ];
 
-// Colors are a shared palette — compatibleRanges scopes each one to the
+// Colors are a shared palette - compatibleRanges scopes each one to the
 // range(s) it's actually offered on, so a new range can either reuse this
 // Rubio palette (add its id to the relevant entries) or bring its own.
 export const TOP_COLORS: TopColorOption[] = [
@@ -472,7 +472,7 @@ export const TOP_COLORS: TopColorOption[] = [
   { id: "mynd-walnut", label: "Walnut", color: "#b58c54", roughness: 0.62, metalness: 0, priceModifier: 0, image: "/tops/finish-walnut.jpg", compatibleRanges: ["the-mynd", "the-haughmond", "the-wrekin", "the-lawley", "the-ragleth", "the-shire"] },
   { id: "mynd-white", label: "White", color: "#e3c6ad", roughness: 0.62, metalness: 0, priceModifier: 0, image: "/tops/finish-white.jpg", compatibleRanges: ["the-mynd", "the-haughmond", "the-wrekin", "the-lawley", "the-ragleth", "the-shire"] },
 
-  // --- The Caradoc — 40 Rubio Monocoat Oil Plus 2C finish colors, cropped
+  // --- The Caradoc - 40 Rubio Monocoat Oil Plus 2C finish colors, cropped
   // and color-sampled from the real "Knot & Grain Dining" reference sheets ---
   { id: "caradoc-pure", label: "Pure", color: "#d8a576", roughness: 0.62, metalness: 0, priceModifier: 0, image: "/tops/caradoc-finish-pure.jpg", compatibleRanges: ["the-caradoc"] },
   { id: "caradoc-natural", label: "Natural", color: "#dcb18a", roughness: 0.62, metalness: 0, priceModifier: 0, image: "/tops/caradoc-finish-natural.jpg", compatibleRanges: ["the-caradoc"] },
@@ -977,15 +977,15 @@ const ALL_LEG_STYLES: LegStyleOption[] = [
     priceModifier: 0,
     image: "/legs/bold-h-oak.png",
   },
-  // Compact centre frames (spec: round/oval tops) — offered here on the oval
+  // Compact centre frames (spec: round/oval tops) - offered here on the oval
   // only; the round Mynd keeps its own pedestal.
   ...FLOWYLINE_LEGS,
 ];
 
-// Taken off the steel rectangular list (kept above so they can be switched back on by deleting their id here).
+// Taken off the steel rectangular list (and the round Bold Center Post) (kept above so they can be switched back on by deleting their id here).
 const HIDDEN_LEG_IDS = [
   "ul-u", "ul-trapez", "ul-x", "light-x-steel", "light-u-steel",
-  "light-trapez-steel", "light-a-steel", "conference-adjust", "bold-x-steel",
+  "light-trapez-steel", "light-a-steel", "conference-adjust", "bold-x-steel", "bold-center-post",
 ];
 export const LEG_STYLES: LegStyleOption[] = ALL_LEG_STYLES.filter((l) => !HIDDEN_LEG_IDS.includes(l.id));
 

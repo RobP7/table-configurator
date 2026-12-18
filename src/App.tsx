@@ -21,7 +21,7 @@ function App() {
   const showBasePhoto = has3D && !!legStyle && legCollectionOf(legStyle) === "flowyline" && !legHasModel && !!legStyle.image;
   const note3D =
     has3D && legStyle && !legHasModel
-      ? `3D view of the ${legStyle.label} is coming soon — showing the ${fallbackLeg?.label ?? "standard base"}.`
+      ? `3D view of the ${legStyle.label} is coming soon - showing the ${fallbackLeg?.label ?? "standard base"}.`
       : undefined;
   // A leg with its own photos shows those; otherwise fall back to the
   // range's default gallery and say it's illustrative.
@@ -68,7 +68,7 @@ function App() {
                   label={topRange.label}
                   note={
                     illustrative
-                      ? `Photos shown are for illustration — photos with the ${legStyle!.label} are coming soon.`
+                      ? `Photos shown are for illustration - photos with the ${legStyle!.label} are coming soon.`
                       : undefined
                   }
                 />
@@ -91,7 +91,7 @@ function App() {
           </>
         ) : (
           <div className="app__empty">
-            <p>No product to preview yet for this shape — check back soon.</p>
+            <p>No product to preview yet for this shape - check back soon.</p>
           </div>
         )}
       </div>

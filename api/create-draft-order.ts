@@ -1,23 +1,23 @@
-// Vercel serverless function — POST /api/create-draft-order
+// Vercel serverless function - POST /api/create-draft-order
 //
 // Takes the customer's selected ids (shape/size/range/color/leg/leg finish),
 // recomputes the price SERVER-SIDE from the same catalog the app uses (never
-// trusts a price sent from the browser — that would let anyone edit the
+// trusts a price sent from the browser - that would let anyone edit the
 // price in devtools before checking out), creates a Shopify Draft Order via
 // the Admin API with that price and the full configuration attached as
 // readable line-item properties, and returns the invoice_url the customer
 // should be sent to in order to pay.
 //
-// Required environment variables (set in Vercel project settings — never
+// Required environment variables (set in Vercel project settings - never
 // commit these or paste them in chat):
 //   SHOPIFY_STORE_DOMAIN     e.g. "your-store.myshopify.com"
 //   SHOPIFY_ADMIN_API_TOKEN  Admin API access token with write_draft_orders scope
 //   ALLOWED_ORIGIN           (optional) storefront origin to allow via CORS,
-//                            e.g. "https://your-store.myshopify.com" — defaults to "*"
+//                            e.g. "https://your-store.myshopify.com" - defaults to "*"
 //
 // The catalog data below is duplicated from src/config/options.ts rather
 // than imported. This project's Vercel deployment does not bundle/trace
-// ANY local file import between /api functions — even a one-line sibling
+// ANY local file import between /api functions - even a one-line sibling
 // import causes every invocation to fail with FUNCTION_INVOCATION_FAILED
 // before the handler runs (confirmed experimentally: a bare OPTIONS request
 // crashed, and a diagnostic function importing a single trivial constant
@@ -635,8 +635,8 @@ interface VercelResponse {
   end: () => void;
 }
 
-// ---- Price list (duplicated from src/config/pricing.ts — keep in sync by hand) ----
-// Knot & Grain Dining price list (retail prices only — no costs or margins live in the site).
+// ---- Price list (duplicated from src/config/pricing.ts - keep in sync by hand) ----
+// Knot & Grain Dining price list (retail prices only - no costs or margins live in the site).
 //
 //   consumer price = top + legs, plus the table's adjustment, rounded UP to the next price ending in 45 or 95.
 //   The smallest size of each table keeps the price already shown on the website while it has its
@@ -774,26 +774,26 @@ const LEG_PRICES: Record<string, (lengthCm: number) => number> = {
   // Woodline Rex Fineline: 2000-2400 tops, 2600-3000 tops (both the 140 and 180 frames follow the top)
   "light-spider-oak-140": (l) => (l <= 240 ? 1352 : 1580),
   "light-spider-oak-180": (l) => (l <= 240 ? 1352 : 1580),
-  // Catalogue legs — retail (RRP) prices from the supplier price list ("per set of 2" = one table's pair of frames)
+  // Catalogue legs - retail (RRP) prices from the supplier price list ("per set of 2" = one table's pair of frames)
   "ul-u": () => 564, // Ironline Exclusiveline U
   "ul-trapez": () => 564, // Ironline Exclusiveline Trapeze
   "ul-x": () => 564, // Ironline Exclusiveline X
   "ul-spider-long": () => 1088, // Ironline Exclusiveline Rex Long
   "ul-3d-spider-long": () => 724, // Ironline Rex Long Fantasy (tops up to 2400)
-  "ul-3d-x": () => 1000, // Ironline Massiv X (8mm solid) — assumed match
+  "ul-3d-x": () => 1000, // Ironline Massiv X (8mm solid) - assumed match
   "ul-3d-butterfly": () => 528, // Ironline Butterfly Fantasy
-  "ul-3d-quattro": () => 656, // Ironline Massiv V (6mm solid) — assumed match
+  "ul-3d-quattro": () => 656, // Ironline Massiv V (6mm solid) - assumed match
   "light-x-steel": () => 312, // Ironline Fineline X
   "light-u-steel": () => 312, // Ironline Fineline U
   "light-a-steel": () => 312, // Ironline Fineline A
   "light-trapez-steel": () => 376, // Ironline Fineline Trapeze
-  "light-quattro": () => 492, // Ironline A-Fantasy (large) — assumed match
+  "light-quattro": () => 492, // Ironline A-Fantasy (large) - assumed match
   "light-spider-steel": (l) => (l <= 240 ? 724 : 848), // Ironline Rex Fineline 1400 / 1800
   // Ironline Rex Long Roundline, sized to the top: up to 1800 / 2000 / 2400 / 2600 / 3000
   "light-spider-round-bar-steel": (l) => (l <= 180 ? 716 : l <= 200 ? 740 : l <= 240 ? 764 : l <= 260 ? 816 : 892),
   "bold-x-steel": () => 376, // Ironline Regular X
   "bold-center-x": (l) => (l <= 180 ? 724 : 772), // Ironline Bigfoot X (foot 780 for tops to 1800, 980 for 2000-2400)
-  "haughmond-metal-u": () => 376, // Ironline Regular U — assumed match
+  "haughmond-metal-u": () => 376, // Ironline Regular U - assumed match
   "light-x-oak": () => 712, // Woodline Fineline X
   "light-u-oak": () => 712, // Woodline Fineline U
   "light-a-oak": () => 712, // Woodline Fineline A
@@ -807,7 +807,7 @@ const LEG_PRICES: Record<string, (lengthCm: number) => number> = {
   "bold-center-post": () => 824, // Ironline Herkules Square 760
 };
 
-// ---- Flowyline bases (copy of src/config/flowyline.ts — keep in sync by hand) ----
+// ---- Flowyline bases (copy of src/config/flowyline.ts - keep in sync by hand) ----
 // Trade price (1-4 units) + 60%, rounded to the pound; stepping up with the table in equal bands.
 type FlowylineSize = [letter: string, tradePrice: number, dimensionsMm: string];
 interface FlowylineBase { id: string; label: string; pair?: boolean; round?: boolean; sizes: FlowylineSize[] }
@@ -994,7 +994,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         draft_order: {
           line_items: [
             {
-              title: `Custom Table — ${topRange.label}`,
+              title: `Custom Table - ${topRange.label}`,
               price: total.toFixed(2),
               quantity: 1,
               properties: [

@@ -9,7 +9,7 @@ export function ProductPhotoViewer() {
   if (!photo) {
     return (
       <div className="photo-viewer photo-viewer--empty">
-        <p>No product photo yet for this combination — add one to heroImages in options.ts.</p>
+        <p>No product photo yet for this combination - add one to heroImages in options.ts.</p>
       </div>
     );
   }

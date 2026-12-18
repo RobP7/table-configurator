@@ -59,15 +59,15 @@ export function ConfiguratorPanel() {
       });
       const data = await response.json();
       if (!response.ok || !data.checkoutUrl) {
-        throw new Error(data.error || "Checkout failed — please try again.");
+        throw new Error(data.error || "Checkout failed - please try again.");
       }
-      // Navigate the top-level window, not this iframe — Shopify's checkout
+      // Navigate the top-level window, not this iframe - Shopify's checkout
       // pages refuse to render inside a frame (anti-clickjacking), so
       // redirecting the iframe itself would silently fail when embedded.
       (window.top ?? window).location.href = data.checkoutUrl;
     } catch (err) {
       setCheckoutStatus("error");
-      setCheckoutError(err instanceof Error ? err.message : "Checkout failed — please try again.");
+      setCheckoutError(err instanceof Error ? err.message : "Checkout failed - please try again.");
     }
   };
 
@@ -100,7 +100,7 @@ export function ConfiguratorPanel() {
     <aside className="panel">
       <div className="panel__header">
         <h1>Table Configurator</h1>
-        <p>Design your table exactly the way you want it — shape, size, top and legs.</p>
+        <p>Design your table exactly the way you want it - shape, size, top and legs.</p>
       </div>
 
       {legChangeNotice && (
@@ -271,7 +271,7 @@ export function ConfiguratorPanel() {
         ) : (
           <div className="panel__coming-soon">
             <p>
-              No {shape.label.toLowerCase()} products yet — we're adding the range one table at a
+              No {shape.label.toLowerCase()} products yet - we're adding the range one table at a
               time. Check back soon.
             </p>
           </div>

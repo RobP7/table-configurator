@@ -1,4 +1,4 @@
-// Flowyline bases (Atomic dining legs, table bases only — no bench, coffee, console, side or bar legs).
+// Flowyline bases (Atomic dining legs, table bases only - no bench, coffee, console, side or bar legs).
 //
 // Prices: the supplier's trade price for 1-4 units (ex VAT) plus a 60% mark-up, rounded to the pound.
 // The configurator then adds the table's own adjustment and rounds the total up to end in 45 or 95

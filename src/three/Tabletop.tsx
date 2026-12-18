@@ -20,7 +20,7 @@ interface TabletopProps {
   roughness: number;
   metalness: number;
   y: number;
-  image?: string; // real swatch/finish photo — textured onto the top surface
+  image?: string; // real swatch/finish photo - textured onto the top surface
 }
 
 // Extrudes a flat 2D outline into a slab centered on the origin, with the
@@ -29,7 +29,7 @@ function extrudeFlat(shape: Shape, thickness: number, extraOptions?: object): Bu
   const geometry = new ExtrudeGeometry(shape, {
     depth: thickness,
     bevelEnabled: false,
-    // 48, not 1 — curveSegments tessellates curved portions of the outline
+    // 48, not 1 - curveSegments tessellates curved portions of the outline
     // (full circles for round/oval tops, corner fillets for rectangular).
     // 1 segment degenerates a circle into a malformed sliver.
     curveSegments: 48,
@@ -55,7 +55,7 @@ function rectangleShape(length: number, width: number): Shape {
 // Real live-edge silhouette, traced from The Caradoc's reference photo
 // (column-scanned for the wood/background boundary, corner-rounding
 // trimmed off, smoothed, and normalized to -1..1) rather than a synthetic
-// sine wave — so the undulation matches the actual product instead of an
+// sine wave - so the undulation matches the actual product instead of an
 // approximated one.
 const REAL_LIVE_EDGE_WAVE = [
   0.093, 0.093, 0.093, 0.093, 0.172, 0.137, 0.093, 0.047, -0.008, -0.109, -0.109, -0.21, -0.21,
@@ -73,7 +73,7 @@ function sampleLiveEdgeWave(t: number): number {
   return REAL_LIVE_EDGE_WAVE[i0] * (1 - frac) + REAL_LIVE_EDGE_WAVE[i1] * frac;
 }
 
-// Natural "live edge" (Baumkante) — long sides undulate like a tree's
+// Natural "live edge" (Baumkante) - long sides undulate like a tree's
 // natural edge, short ends stay straight.
 function treeEdgeShape(length: number, width: number): Shape {
   const halfL = length / 2;
@@ -81,7 +81,7 @@ function treeEdgeShape(length: number, width: number): Shape {
   const segments = 40;
   // The literal real-world amplitude measured from the reference photo
   // (~8mm on a 180cm table) reads as essentially flat once placed in the
-  // 3D viewer's default framing — floored here so the real wave pattern
+  // 3D viewer's default framing - floored here so the real wave pattern
   // stays visibly a "live edge" rather than disappearing at this scale.
   const amp = Math.max(Math.min(length * 0.015, width * 0.12), 0.018);
 
@@ -90,8 +90,8 @@ function treeEdgeShape(length: number, width: number): Shape {
     for (let i = 0; i <= segments; i++) {
       const t = i / segments;
       const x = -halfL + length * t;
-      // Opposite edge reads the same real-traced pattern in reverse —
-      // still genuinely sourced data, not a mirrored duplicate — so the
+      // Opposite edge reads the same real-traced pattern in reverse -
+      // still genuinely sourced data, not a mirrored duplicate - so the
       // two long sides don't look identically wavy.
       const wobble = sampleLiveEdgeWave(dir === 1 ? t : 1 - t) * amp;
       pts.push([x, dir * halfW + wobble]);
@@ -137,7 +137,7 @@ function useRectangularGeometry(
   return useMemo(() => {
     if (edgeStyle === "tree") {
       // Real reference close-ups show a soft rounded-over transition from
-      // top face to side, not a sharp flat edge — a shallow multi-segment
+      // top face to side, not a sharp flat edge - a shallow multi-segment
       // bevel approximates that curve (bevelSegments 4, not 1, so it reads
       // as rounded rather than a faceted chamfer).
       const bevelSize = Math.min(thickness * 0.2, 0.01);
@@ -272,7 +272,7 @@ export function Tabletop({
   image,
 }: TabletopProps) {
   // DoubleSide guards against any extrusion winding producing a normal that
-  // faces away from the camera — the slab stays visible from every angle
+  // faces away from the camera - the slab stays visible from every angle
   // regardless of the underlying shape's winding direction.
   const material = (
     <meshStandardMaterial
@@ -283,7 +283,7 @@ export function Tabletop({
     />
   );
 
-  // Both geometry hooks always run (rules of hooks) — the inactive branch
+  // Both geometry hooks always run (rules of hooks) - the inactive branch
   // gets safe non-zero placeholder dimensions since a zero-size Shape can
   // produce a degenerate/invalid geometry. Only the active one is rendered.
   const rectGeometry = useRectangularGeometry(
