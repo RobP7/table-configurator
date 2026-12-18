@@ -534,7 +534,7 @@ const WOOD_LEG_FINISHES: LegFinishOption[] = TOP_COLORS.filter((c) => c.id.start
 // Steel frames come in the two finishes the supplier's frames are offered in.
 const STEEL_LEG_FINISH_IDS = ["steel-black", "steel-white"];
 
-export const LEG_STYLES: LegStyleOption[] = [
+const ALL_LEG_STYLES: LegStyleOption[] = [
   {
     id: "mynd-pedestal",
     label: "The Tulip",
@@ -981,6 +981,13 @@ export const LEG_STYLES: LegStyleOption[] = [
   // only; the round Mynd keeps its own pedestal.
   ...FLOWYLINE_LEGS,
 ];
+
+// Taken off the steel rectangular list (kept above so they can be switched back on by deleting their id here).
+const HIDDEN_LEG_IDS = [
+  "ul-u", "ul-trapez", "ul-x", "light-x-steel", "light-u-steel",
+  "light-trapez-steel", "light-a-steel", "conference-adjust", "bold-x-steel",
+];
+export const LEG_STYLES: LegStyleOption[] = ALL_LEG_STYLES.filter((l) => !HIDDEN_LEG_IDS.includes(l.id));
 
 export const LEG_FINISHES: LegFinishOption[] = [
   {

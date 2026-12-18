@@ -634,8 +634,8 @@ function buildFlowylineLeg(id: string, L: number, topUnder: number): THREE.Group
   if (!geoM || !base) return null;
   let [w, d] = base.sizes[flowylineSizeIndex(base, L)][2].split("x").map((n) => Number(n) / 10); // mm -> cm
   // Cleo: the supplier render shows a broad ring, so the smallest size is shown no narrower than 33cm and the ring still grows with each
-  // size band (33 / 44 / 55cm), with the depth taken from the render (the 76mm in the price list reads as the top plate, not the leg).
-  if (id === "flowyline-cleo") { w = [33, 44, 55.1][flowylineSizeIndex(base, L)]; d = 13.7; }
+  // size band (55 / 65 / 75cm, spanning most of the width of the table), with the depth taken from the render (the 76mm in the price list reads as the top plate, not the leg).
+  if (id === "flowyline-cleo") { w = [55, 65, 75][flowylineSizeIndex(base, L)]; d = 16; }
   // Round Tulipe: the Tulipe mesh with the proportions of the supplier render (width about 0.8 x the leg height, foot about 0.6 as deep as wide),
   // fixed to the top with the same flush arm-tip flanges as the rectangular Tulipe. The price list's footprint only sets the price.
   if (id === "flowyline-round-tulipe") { w = 0.8 * topUnder; d = 0.6 * w; }
@@ -671,7 +671,14 @@ function buildFlowylineLeg(id: string, L: number, topUnder: number): THREE.Group
   };
   const g = new THREE.Group();
   if (ramo) { const x = L / 2 - (w / 2 + 12); g.add(frame(-x, false), frame(x, false)); }
-  else if (base.pair) { const x = L / 2 - 28; g.add(frame(-x, false), frame(x, true)); }
+  else if (base.pair) {
+    const x = L / 2 - 28;
+    // The Cleo's curve faces the other way round to the other pairs (both frames turned 180 degrees about the vertical).
+    const turn = id === "flowyline-cleo";
+    // The Norah's two legs are identical copies, side by side as in the supplier render (not turned round to face outwards).
+    const same = id === "flowyline-norah";
+    g.add(frame(-x, turn), frame(x, same ? false : !turn));
+  }
   else g.add(frame(0, false));
   return g;
 }
