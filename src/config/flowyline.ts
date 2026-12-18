@@ -23,6 +23,9 @@ interface Base {
   sizes: Size[];
 }
 
+/** Ramo is held back until its 3D model matches the supplier spec (kept here so it can go straight back in). */
+export const RAMO_HELD_BACK: Base = { id: "ramo", label: "Ramo", pair: true, sizes: [["A", 812, "457x152x716"], ["B", 985, "572x229x716"]] };
+
 export const FLOWYLINE_BASES: Base[] = [
   { id: "akro", label: "Akro", pair: true, sizes: [["B", 578, "698x76x724"]] },
   { id: "cleo", label: "Cleo", pair: true, sizes: [["A", 303, "196x69x724"], ["B", 366, "330x69x711"], ["C", 408, "551x76x711"]] },
@@ -38,7 +41,6 @@ export const FLOWYLINE_BASES: Base[] = [
   { id: "odila", label: "Odila", sizes: [["A", 1687, "1001x602x711"]] },
   { id: "onda", label: "Onda", sizes: [["A", 1217, "701x508x721"]] },
   { id: "radix", label: "Radix", pair: true, sizes: [["A", 599, "582x119x721"]] },
-  { id: "ramo", label: "Ramo", pair: true, sizes: [["A", 812, "457x152x716"], ["B", 985, "572x229x716"]] },
   { id: "summa", label: "Summa", sizes: [["A", 946, "914x508x711"]] },
   { id: "tulipe", label: "Tulipe", sizes: [["A", 1150, "610x406x711"], ["B", 1027, "711x508x724"], ["C", 1119, "813x406x711"], ["D", 1186, "965x559x711"], ["E", 2194, "1270x635x724"]] },
   { id: "uilani", label: "Uilani", sizes: [["A", 1687, "1001x602x716"]] },

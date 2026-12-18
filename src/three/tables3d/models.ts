@@ -632,11 +632,17 @@ function buildFlowylineLeg(id: string, L: number, topUnder: number): THREE.Group
   const geoM = flowGeo.get(id), base = FLOW_BASES.get(id);
   if (!geoM || !base) return null;
   let [w, d] = base.sizes[flowylineSizeIndex(base, L)][2].split("x").map((n) => Number(n) / 10); // mm -> cm
-  // Cleo: the supplier render shows the big round-cornered ring (about 0.75 as wide as it is tall), which is the 551mm size.
-  // The two smaller sizes would be much narrower rings, so every table gets the proportions of the render.
-  if (id === "flowyline-cleo") { w = 55.1; d = 13.7; }   // depth from the render (the 76mm in the price list reads as the top plate, not the flared leg)
+  // Cleo: the supplier render shows a broad ring, so the smallest size is shown no narrower than 33cm and the ring still grows with each
+  // size band (33 / 44 / 55cm), with the depth taken from the render (the 76mm in the price list reads as the top plate, not the leg).
+  if (id === "flowyline-cleo") { w = [33, 44, 55.1][flowylineSizeIndex(base, L)]; d = 13.7; }
+  // Onda: the generated mesh reads slimmer than the supplier render at the listed 701 x 508mm, so it is widened 15% to match the render.
+  if (id === "flowyline-onda") { w *= 1.15; d *= 1.15; }
+  // Ramo: built from the spec drawings, wide along the table (V of two arms plus a centre arm set back), both ends identical.
+  // Its drawn top span is 547mm (size A) / 684mm (size B) against the 457 / 572mm foot, and the three arm tops stand 297mm deep overall.
+  const ramo = id === "flowyline-ramo";
+  if (ramo) { const k = w / 45.7; w = 54.8 * k; d = 29.7 * k; }
   const EMBED = 0.8; // the top of the base sits a little inside the table top so no gap shows
-  const sx = base.pair ? d : w, sz = base.pair ? w : d;       // real footprint along / across the table (cm)
+  const sx = base.pair && !ramo ? d : w, sz = base.pair && !ramo ? w : d;       // real footprint along / across the table (cm)
   const frame = (x: number, flip: boolean) => {
     const fg = new THREE.Group();
     const m = new THREE.Mesh(geoM, flowSteel);
@@ -660,7 +666,8 @@ function buildFlowylineLeg(id: string, L: number, topUnder: number): THREE.Group
     return fg;
   };
   const g = new THREE.Group();
-  if (base.pair) { const x = L / 2 - 28; g.add(frame(-x, false), frame(x, true)); }
+  if (ramo) { const x = L / 2 - (w / 2 + 12); g.add(frame(-x, false), frame(x, false)); }
+  else if (base.pair) { const x = L / 2 - 28; g.add(frame(-x, false), frame(x, true)); }
   else g.add(frame(0, false));
   return g;
 }
