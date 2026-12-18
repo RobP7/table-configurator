@@ -807,6 +807,63 @@ const LEG_PRICES: Record<string, (lengthCm: number) => number> = {
   "bold-center-post": () => 824, // Ironline Herkules Square 760
 };
 
+// ---- Flowyline bases (copy of src/config/flowyline.ts — keep in sync by hand) ----
+// Trade price (1-4 units) + 60%, rounded to the pound; stepping up with the table in equal bands.
+type FlowylineSize = [letter: string, tradePrice: number, dimensionsMm: string];
+interface FlowylineBase { id: string; label: string; pair?: boolean; round?: boolean; sizes: FlowylineSize[] }
+const FLOWYLINE_MARKUP = 1.6;
+const FLOWYLINE_BASES: FlowylineBase[] = [
+  { id: "akro", label: "Akro", pair: true, sizes: [["B", 578, "698x76x724"]] },
+  { id: "cleo", label: "Cleo", pair: true, sizes: [["A", 303, "196x69x724"], ["B", 366, "330x69x711"], ["C", 408, "551x76x711"]] },
+  { id: "curva", label: "Curva", pair: true, sizes: [["A", 352, "406x112x711"], ["B", 388, "508x112x716"], ["C", 406, "648x66x716"]] },
+  { id: "dentro", label: "Dentro", sizes: [["A", 1745, "800x569x724"], ["B", 2217, "1118x559x711"]] },
+  { id: "haru", label: "Haru", pair: true, sizes: [["A", 465, "584x112x716"]] },
+  { id: "hoshi", label: "Hoshi", sizes: [["A", 1132, "711x406x711"], ["B", 1687, "1270x546x711"]] },
+  { id: "kruna", label: "Kruna", sizes: [["A", 1404, "701x500x711"], ["B", 1745, "899x500x711"], ["C", 2194, "1151x500x711"]] },
+  { id: "lithe", label: "Lithe", sizes: [["A", 1073, "660x457x711"], ["B", 1262, "889x457x711"]] },
+  { id: "namu", label: "Namu", sizes: [["A", 1030, "800x498x724"], ["B", 1328, "914x508x711"], ["C", 1361, "1270x508x711"]] },
+  { id: "norah", label: "Norah", pair: true, sizes: [["A", 519, "630x102x711"]] },
+  { id: "nura", label: "Nura", pair: true, sizes: [["A", 366, "551x102x711"]] },
+  { id: "odila", label: "Odila", sizes: [["A", 1687, "1001x602x711"]] },
+  { id: "onda", label: "Onda", sizes: [["A", 1217, "701x508x721"]] },
+  { id: "radix", label: "Radix", pair: true, sizes: [["A", 599, "582x119x721"]] },
+  { id: "ramo", label: "Ramo", pair: true, sizes: [["A", 812, "457x152x716"], ["B", 985, "572x229x716"]] },
+  { id: "summa", label: "Summa", sizes: [["A", 946, "914x508x711"]] },
+  { id: "tulipe", label: "Tulipe", sizes: [["A", 1150, "610x406x711"], ["B", 1027, "711x508x724"], ["C", 1119, "813x406x711"], ["D", 1186, "965x559x711"], ["E", 2194, "1270x635x724"]] },
+  { id: "uilani", label: "Uilani", sizes: [["A", 1687, "1001x602x716"]] },
+  { id: "uzar", label: "Uzar", pair: true, sizes: [["A", 468, "551x244x711"]] },
+  { id: "wineglass", label: "Wineglass", pair: true, sizes: [["B", 338, "572x102x719"], ["C", 364, "698x61x719"]] },
+  { id: "wishbone", label: "Wishbone", pair: true, sizes: [["C", 351, "711x61x719"]] },
+  { id: "xavier", label: "Xavier", pair: true, sizes: [["A", 570, "610x127x711"]] },
+  { id: "xeni", label: "Xeni", pair: true, sizes: [["A", 393, "681x94x716"]] },
+  { id: "xerxes", label: "Xerxes", sizes: [["A", 2335, "1016x508x724"], ["B", 2866, "1778x686x724"]] },
+  { id: "round-eve", label: "Round Eve", round: true, sizes: [["A", 590, "315x330x724"]] },
+  { id: "round-facis", label: "Round Facis", round: true, sizes: [["A", 550, "483x483x724"]] },
+  { id: "round-filar", label: "Round Filar", round: true, sizes: [["A", 894, "655x655x711"], ["C", 1163, "749x747x711"]] },
+  { id: "round-lithe", label: "Round Lithe", round: true, sizes: [["A", 654, "414x406x724"], ["B", 748, "551x541x724"], ["C", 1274, "635x625x711"], ["D", 1510, "775x762x724"]] },
+  { id: "round-namu", label: "Round Namu", round: true, sizes: [["A", 1321, "516x490x711"]] },
+  { id: "round-namu-3", label: "Round Namu 3", round: true, sizes: [["A", 627, "457x409x711"]] },
+  { id: "round-tulipe", label: "Round Tulipe", round: true, sizes: [["A", 566, "305x305x711"], ["B", 653, "356x356x711"], ["C", 842, "406x406x711"], ["D", 899, "508x508x711"], ["E", 971, "584x584x711"]] },
+  { id: "round-wishbone", label: "Round Wishbone", round: true, sizes: [["A", 409, "559x559x711"], ["B", 312, "688x594x711"], ["C", 434, "762x762x711"], ["D", 558, "965x965x711"], ["E", 627, "1168x1168x711"]] },
+];
+for (const b of FLOWYLINE_BASES) {
+  const id = `flowyline-${b.id}`;
+  LEG_STYLES.push({
+    id,
+    label: b.label,
+    material: "steel",
+    compatibleShapes: b.round ? ["round"] : b.pair ? ["rectangular"] : ["rectangular", "oval"],
+    compatibleFinishes: ["steel-black"],
+    priceModifier: 0,
+  });
+  LEG_PRICES[id] = (l: number) => {
+    const n = b.sizes.length;
+    const [lo, span] = b.round ? [100, 70] : [160, 160];
+    const i = Math.min(n - 1, Math.max(0, Math.floor(((l - lo) / span) * n)));
+    return Math.round(b.sizes[i][1] * FLOWYLINE_MARKUP);
+  };
+}
+
 /** Round up to the next price ending in 45 or 95. */
 function roundUpTo4595(v: number): number {
   const x = v - 1e-9;

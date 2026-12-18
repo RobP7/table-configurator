@@ -5,6 +5,8 @@
 //   standard leg, and each larger size is at least £50 above the one below it. Any other leg is priced
 //   by the plain formula.
 //
+import { FLOWYLINE_PRICES } from "./flowyline";
+
 // A leg with no price in the list adds nothing: it is priced like the table's standard leg.
 
 export interface PriceRow {
@@ -167,6 +169,8 @@ const LEG_PRICES: Record<string, (lengthCm: number) => number> = {
   "light-spider-compact-steel": () => 640, // Ironline Rex Fineline 900
   "light-spider-slim-oak-compact": () => 1100, // Woodline Rex Modern Style 900x900
   "bold-center-post": () => 824, // Ironline Herkules Square 760
+  // Flowyline bases: trade price + 60%, stepping up with the table (see flowyline.ts)
+  ...FLOWYLINE_PRICES,
 };
 
 /** Round up to the next price ending in 45 or 95. */

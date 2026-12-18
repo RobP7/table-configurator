@@ -11,6 +11,9 @@ import raglethFinishes from "./raglethFinishes.json";
 import haughmondFinishes from "./haughmondFinishes.json";
 import haughmondLegRows from "./haughmondLegRows.json";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import flowylineTips from "./flowylineTips.json";
+import { FLOWYLINE_BASES, flowylineId, flowylineSizeIndex } from "../../config/flowyline";
 
 // The four photographed tables, built as real 3D models. Everything is measured/fitted from the
 // product photos; textures are wrapped from the photos themselves (see public/3d/<range>/).
@@ -191,6 +194,8 @@ function buildTripleX(topUnder: number): THREE.Group {
 // Steel star bases. Bold Spider = the Wrekin's base (standard / longer / longest leg by table length);
 // Light Spider Slim = the Lawley's base (standard leg, longer arms from 240cm). Both fitted to their photos.
 const starSteel = new THREE.MeshStandardMaterial({ color: 0x1b1a19, roughness: 0.55, metalness: 0.35, side: THREE.DoubleSide, flatShading: true });
+// Smooth-shaded steel for the Flowyline bases (organic shapes, not flat-faceted bars).
+const flowSteel = new THREE.MeshStandardMaterial({ color: 0x1b1a19, roughness: 0.5, metalness: 0.35, side: THREE.DoubleSide });
 const starScrew = new THREE.MeshStandardMaterial({ color: 0x3a3836, roughness: 0.4, metalness: 0.7 });
 function starPlate(g: THREE.Group, up: number[], hu: number, plateL: number, plateW: number, plateT: number, ang: number) {
   const pl = new THREE.Mesh(new THREE.BoxGeometry(plateL * M, plateT * M, plateW * M), starSteel);
@@ -260,6 +265,7 @@ function buildUFrame(L: number, topUnder: number): THREE.Group {
 // and (for the triple-X base) aged bronze recolour the same materials. Any non-steel finish id restores the defaults.
 const STEEL_FINISH_MATS: { mat: THREE.MeshStandardMaterial; black: number; white: number; bronze: number; metal: number }[] = [
   { mat: starSteel, black: 0x1b1a19, white: 0xdcd9d4, bronze: 0x1b1a19, metal: 0.35 },
+  { mat: flowSteel, black: 0x1b1a19, white: 0xdcd9d4, bronze: 0x1b1a19, metal: 0.35 },
   { mat: starScrew, black: 0x3a3836, white: 0xb8b5b0, bronze: 0x3a3836, metal: 0.7 },
   { mat: uSteel, black: 0x151515, white: 0xdcd9d4, bronze: 0x151515, metal: 0.3 },
   { mat: txSteel, black: 0x232220, white: 0xdcd9d4, bronze: 0x4c4640, metal: 0.3 },
@@ -605,7 +611,61 @@ function buildCenterPost(mat: THREE.Material, topUnder: number): THREE.Group {
   return g;
 }
 /** A leg another table also offers (triple-X or oak spider), or null when `id` is the table's own leg. */
+// Flowyline bases: meshes built from the supplier's product renders (public/3d/flowyline/<id>.glb), cleaned to the base
+// alone in a unit box (x, z in -0.5..0.5, y in 0..1). Each is scaled to the real size of the band the table falls in.
+const FLOW_BASES = new Map(FLOWYLINE_BASES.map((b) => [flowylineId(b), b]));
+const flowGeo = new Map<string, THREE.BufferGeometry>();
+const flowLoading = new Map<string, Promise<void>>();
+/** Load a leg's 3D asset before it is shown (only the Flowyline bases need one). */
+export function preloadLeg(id: string | null): Promise<void> {
+  if (!id || !FLOW_BASES.has(id) || flowGeo.has(id)) return Promise.resolve();
+  let p = flowLoading.get(id);
+  if (!p) {
+    p = new GLTFLoader().loadAsync(`${BASE}/flowyline/${id.slice("flowyline-".length)}.glb`).then((gltf) => {
+      gltf.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !flowGeo.has(id)) flowGeo.set(id, m.geometry); });
+    });
+    flowLoading.set(id, p);
+  }
+  return p;
+}
+function buildFlowylineLeg(id: string, L: number, topUnder: number): THREE.Group | null {
+  const geoM = flowGeo.get(id), base = FLOW_BASES.get(id);
+  if (!geoM || !base) return null;
+  let [w, d] = base.sizes[flowylineSizeIndex(base, L)][2].split("x").map((n) => Number(n) / 10); // mm -> cm
+  // Cleo: the supplier render shows the big round-cornered ring (about 0.75 as wide as it is tall), which is the 551mm size.
+  // The two smaller sizes would be much narrower rings, so every table gets the proportions of the render.
+  if (id === "flowyline-cleo") { w = 55.1; d = 13.7; }   // depth from the render (the 76mm in the price list reads as the top plate, not the flared leg)
+  const EMBED = 0.8; // the top of the base sits a little inside the table top so no gap shows
+  const sx = base.pair ? d : w, sz = base.pair ? w : d;       // real footprint along / across the table (cm)
+  const frame = (x: number, flip: boolean) => {
+    const fg = new THREE.Group();
+    const m = new THREE.Mesh(geoM, flowSteel);
+    // end frames: wide face across the table, one at each end (same spot as the existing end frames); single bases: wide side along the table
+    m.scale.set(sx * M, (topUnder + EMBED) * M, sz * M);
+    m.castShadow = m.receiveShadow = true;
+    fg.add(m);
+    // As in the supplier renders: each arm ends in a flat black steel flange, slightly wider than the arm, sunk into the underside
+    // of the top and flush with it (not a separate plate).
+    const PAD = 1.2, FT = 1.0;
+    const tips = ((flowylineTips as Record<string, number[][]>)[id.slice("flowyline-".length)] ?? []);
+    tips.forEach(([x0, x1, z0, z1]) => {
+      const fw = Math.max(2.5, (x1 - x0) * sx) + 2 * PAD, fd = Math.max(2.5, (z1 - z0) * sz) + 2 * PAD;
+      const fl = new THREE.Mesh(new THREE.BoxGeometry(fw * M, FT * M, fd * M), flowSteel);
+      fl.position.set(((x0 + x1) / 2) * sx * M, (topUnder + FT / 2 - 0.02) * M, ((z0 + z1) / 2) * sz * M);
+      fl.castShadow = true;
+      fg.add(fl);
+    });
+    fg.position.x = x * M;
+    if (flip) fg.rotation.y = Math.PI;   // the far end is the same frame turned round, so both face outwards
+    return fg;
+  };
+  const g = new THREE.Group();
+  if (base.pair) { const x = L / 2 - 28; g.add(frame(-x, false), frame(x, true)); }
+  else g.add(frame(0, false));
+  return g;
+}
 function buildSharedLeg(id: string | null, L: number, topUnder: number, kit: OakSpiderKit): THREE.Group | null {
+  if (id && FLOW_BASES.has(id)) return buildFlowylineLeg(id, L, topUnder);
   if (id === "bold-center-double-x") return buildTripleX(topUnder);
   if (id === "haughmond-metal-u" || id === "light-u-steel") return buildUFrame(L, topUnder);
   if (id === "bold-spider-steel") return buildBoldSpider(L, topUnder);
@@ -1169,11 +1229,12 @@ export async function createMynd(env: THREE.Texture | null): Promise<TableModel>
   let legGroup: THREE.Group | null = null, legId: string | null = null;
   const rebuildLeg = () => {
     if (legGroup) { group.remove(legGroup); disposeGroup(legGroup); legGroup = null; }
-    const other = !!legId && ROUND_LEGS.includes(legId);
+    const other = !!legId && (ROUND_LEGS.includes(legId) || FLOW_BASES.has(legId));
     pedestal.visible = cap.visible = !other;
     if (!other) return;
     const hu = TABLE_H * 100 - TOP_T * 100;
-    legGroup = legId === "light-spider-compact-steel" ? buildCompactSpider(steelFlat, hu, false)
+    legGroup = legId && FLOW_BASES.has(legId) ? buildFlowylineLeg(legId, diameter, hu) ?? new THREE.Group()
+      : legId === "light-spider-compact-steel" ? buildCompactSpider(steelFlat, hu, false)
       : legId === "light-spider-slim-oak-compact" ? buildCompactSpider(spiderKit.mat, hu, true)
       : buildCenterPost(steelFlat, hu);
     group.add(legGroup);
@@ -1219,7 +1280,7 @@ export async function createMynd(env: THREE.Texture | null): Promise<TableModel>
     group,
     home: { az: 0, el: 16 },
     dist: (L) => 4.1 + Math.max(0, L - 120) * 0.025, // fixed up to Ø120 so a bigger diameter looks bigger; eased out beyond so Ø160 still fits
-    setLength(L) { diameter = L; rebuildTop(); },
+    setLength(L) { diameter = L; rebuildTop(); if (legId && FLOW_BASES.has(legId)) rebuildLeg(); },
     setEdge(id) { edge = id === "swiss" ? "swiss" : "straight"; rebuildTop(); },
     setLeg(id) { legId = id; rebuildLeg(); },
     setTopFinish(id) {
@@ -1446,13 +1507,14 @@ export const MODEL_FACTORIES: Record<string, (env: THREE.Texture | null) => Prom
   "the-haughmond": createHaughmond,
 };
 /** Catalogue leg ids each 3D model can show (any other leg keeps the default base and shows a note). */
+const FLOWYLINE_MODEL_LEGS = [...FLOW_BASES.keys()];
 const CATALOGUE_LEGS = [...FRAME_IDS, "bold-center-x", "ul-spider-long", "ul-3d-spider-long", "light-spider-round-bar-steel", "conference-adjust"];
 export const MODEL_LEGS: Record<string, string[]> = {
-  "the-mynd": ["mynd-pedestal", ...ROUND_LEGS],
-  "the-caradoc": ["bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
-  "the-lawley": ["light-spider-slim-steel", "shire-barrel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180", "light-spider-steel", "bold-center-x"],
-  "the-shire": ["shire-barrel", "light-spider-slim-steel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180", "light-spider-steel", "bold-center-x"],
-  "the-wrekin": ["bold-spider-steel", "light-spider-slim-steel", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
-  "the-ragleth": ["light-spider-oak-140", "light-spider-oak-180", "bold-center-double-x", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
-  "the-haughmond": ["haughmond-trestle", "haughmond-metal-u", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS],
+  "the-mynd": ["mynd-pedestal", ...ROUND_LEGS, ...FLOWYLINE_MODEL_LEGS],
+  "the-caradoc": ["bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS, ...FLOWYLINE_MODEL_LEGS],
+  "the-lawley": ["light-spider-slim-steel", "shire-barrel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180", "light-spider-steel", "bold-center-x", ...FLOWYLINE_MODEL_LEGS],
+  "the-shire": ["shire-barrel", "light-spider-slim-steel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180", "light-spider-steel", "bold-center-x", ...FLOWYLINE_MODEL_LEGS],
+  "the-wrekin": ["bold-spider-steel", "light-spider-slim-steel", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS, ...FLOWYLINE_MODEL_LEGS],
+  "the-ragleth": ["light-spider-oak-140", "light-spider-oak-180", "bold-center-double-x", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS, ...FLOWYLINE_MODEL_LEGS],
+  "the-haughmond": ["haughmond-trestle", "haughmond-metal-u", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS, ...FLOWYLINE_MODEL_LEGS],
 };

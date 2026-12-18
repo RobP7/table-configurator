@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { MODEL_FACTORIES, type TableModel } from "./models";
+import { preloadLeg, MODEL_FACTORIES, type TableModel } from "./models";
 
 interface Props {
   /** Range id, e.g. "the-wrekin". */
@@ -115,7 +115,8 @@ export function TableViewer3D({ rangeId, lengthCm, legId, legFinishId = null, to
     });
 
     MODEL_FACTORIES[rangeId]?.(scene.environment)
-      .then((m) => {
+      .then(async (m) => {
+        await preloadLeg(latest.current.legId).catch(() => undefined);
         if (disposed) { m.dispose(); return; }
         model = m;
         modelDist = m.dist;
@@ -139,7 +140,13 @@ export function TableViewer3D({ rangeId, lengthCm, legId, legFinishId = null, to
             }
             m.setLength(l);
           },
-          setLeg: (id) => { m.setLeg(id); m.setLength(lastL); },
+          setLeg: (id) => {
+            // a leg with its own 3D asset is loaded before it is shown; a newer choice wins if the customer clicks on
+            preloadLeg(id).catch(() => undefined).then(() => {
+              if (disposed || latest.current.legId !== id) return;
+              m.setLeg(id); m.setLength(lastL);
+            });
+          },
           setLegFinish: (id) => m.setLegFinish?.(id),
           setTopFinish: (id) => m.setTopFinish?.(id),
           setEdge: (id) => { m.setEdge?.(id); m.setLength(lastL); },

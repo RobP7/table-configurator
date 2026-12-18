@@ -1,3 +1,4 @@
+import { FLOWYLINE_LEGS } from "./flowyline";
 export type ShapeId = "rectangular" | "oval" | "round";
 export type MaterialId = "steel" | "oak";
 
@@ -86,9 +87,14 @@ export interface TopColorOption {
   image?: string; // real swatch photo, path under /public, e.g. "/tops/finish-walnut.jpg"
 }
 
+// Leg catalogue: a base can belong to a collection (Flowyline bases are marked). All bases are listed together
+// under Steel / Oak in the Leg Style step. Bases with no collection are Knot & Grain Dining Bases.
+export type LegCollectionId = "knot-grain" | "flowyline";
+
 export interface LegStyleOption {
   id: string;
   label: string;
+  collection?: LegCollectionId;
   description: string;
   material: MaterialId;
   renderStyle: LegRenderStyle;
@@ -968,6 +974,7 @@ export const LEG_STYLES: LegStyleOption[] = [
   },
   // Compact centre frames (spec: round/oval tops) — offered here on the oval
   // only; the round Mynd keeps its own pedestal.
+  ...FLOWYLINE_LEGS,
 ];
 
 export const LEG_FINISHES: LegFinishOption[] = [
@@ -1030,6 +1037,8 @@ export const LEG_FINISHES: LegFinishOption[] = [
 
 export const DEFAULT_TABLE_HEIGHT = 75; // cm
 export const CURRENCY = "£";
+
+export const legCollectionOf = (leg: LegStyleOption): LegCollectionId => leg.collection ?? "knot-grain";
 
 // Whether a leg can be offered for this shape/size/range combination.
 export function legAvailable(

@@ -4,7 +4,7 @@ import { RealPhotoGallery } from "./components/RealPhotoGallery";
 import { TableViewer3D } from "./three/tables3d/TableViewer3D";
 import { MODEL_FACTORIES, MODEL_LEGS } from "./three/tables3d/models";
 import { useConfigStore, usePrice } from "./store/useConfigStore";
-import { CURRENCY, LEG_STYLES, TOP_RANGES } from "./config/options";
+import { CURRENCY, LEG_STYLES, legCollectionOf, TOP_RANGES } from "./config/options";
 import "./App.css";
 
 function App() {
@@ -17,6 +17,8 @@ function App() {
   const modelLegs = (topRangeId && MODEL_LEGS[topRangeId]) || [];
   const legHasModel = !!legStyle && modelLegs.includes(legStyle.id);
   const fallbackLeg = LEG_STYLES.find((l) => l.id === modelLegs[0]);
+  // Flowyline bases have no 3D model yet: show the supplier's own render of the base rather than a different base in 3D.
+  const showBasePhoto = has3D && !!legStyle && legCollectionOf(legStyle) === "flowyline" && !legHasModel && !!legStyle.image;
   const note3D =
     has3D && legStyle && !legHasModel
       ? `3D view of the ${legStyle.label} is coming soon — showing the ${fallbackLeg?.label ?? "standard base"}.`
@@ -41,7 +43,14 @@ function App() {
         {hasProduct ? (
           <>
             <div className="app__canvas">
-              {has3D && topRangeId ? (
+              {showBasePhoto && legStyle ? (
+                <RealPhotoGallery
+                  key={legStyle.id}
+                  images={[legStyle.image!]}
+                  label={legStyle.label}
+                  note={`The ${legStyle.label} base on a sample top. A 3D view of this base is coming soon.`}
+                />
+              ) : has3D && topRangeId ? (
                 <TableViewer3D
                   key={topRangeId}
                   rangeId={topRangeId}
