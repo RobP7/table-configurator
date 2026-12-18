@@ -64,7 +64,9 @@ function legFinishFits(leg: LegStyleOption, finishId: string | null): boolean {
   return true;
 }
 
-function firstFittingFinish(leg: LegStyleOption): string {
+function firstFittingFinish(leg: LegStyleOption, rangeDefault?: string): string {
+  // A range can open on its own leg finish (the Haughmond's trestle opens in Dark Roast) when this leg offers it.
+  if (rangeDefault && legFinishFits(leg, rangeDefault)) return rangeDefault;
   // A leg's own finish list is in preference order (first = default).
   const preferred = leg.compatibleFinishes?.find((id) => legFinishFits(leg, id));
   if (preferred) return preferred;
@@ -79,6 +81,8 @@ function colorFits(color: TopColorOption, rangeId: string): boolean {
 }
 
 function firstFittingColor(range: TopRangeOption): TopColorOption | undefined {
+  const preferred = TOP_COLORS.find((c) => c.id === range.defaultTopColorId);
+  if (preferred && colorFits(preferred, range.id)) return preferred;
   return TOP_COLORS.find((c) => colorFits(c, range.id));
 }
 
@@ -142,7 +146,7 @@ function reconcile(
 
   const currentColor = TOP_COLORS.find((c) => c.id === state.topColorId);
   const topColorId = range
-    ? currentColor && colorFits(currentColor, range.id)
+    ? currentColor && colorFits(currentColor, range.id) && !(resetLeg && range.defaultTopColorId)
       ? state.topColorId
       : (firstFittingColor(range)?.id ?? null)
     : null;
@@ -157,7 +161,7 @@ function reconcile(
   const legFinishId = newLegStyle
     ? !resetLeg && newLegStyle.id === currentLeg?.id && legFinishFits(newLegStyle, state.legFinishId)
       ? state.legFinishId
-      : firstFittingFinish(newLegStyle)
+      : firstFittingFinish(newLegStyle, range?.defaultLegFinishId)
     : null;
 
   return {
@@ -182,7 +186,7 @@ export const useConfigStore = create<ConfigState>((set) => ({
   edgeId: initialTopRange?.edges?.[0]?.id ?? "straight",
   topColorId: initialTopColor?.id ?? null,
   legStyleId: initialLegStyle?.id ?? null,
-  legFinishId: initialLegStyle ? firstFittingFinish(initialLegStyle) : null,
+  legFinishId: initialLegStyle ? firstFittingFinish(initialLegStyle, initialTopRange?.defaultLegFinishId) : null,
   legChangeNotice: null,
 
   setShape: (id) =>
@@ -215,7 +219,7 @@ export const useConfigStore = create<ConfigState>((set) => ({
       const legFinishId = newLegStyle
         ? (newLegStyle.id === currentLeg?.id || sizeFollowed) && legFinishFits(newLegStyle, state.legFinishId)
           ? state.legFinishId
-          : firstFittingFinish(newLegStyle)
+          : firstFittingFinish(newLegStyle, TOP_RANGES.find((r) => r.id === state.topRangeId)?.defaultLegFinishId)
         : null;
       const size = SIZES.find((s) => s.id === id)!;
 
@@ -245,7 +249,7 @@ export const useConfigStore = create<ConfigState>((set) => ({
       const newLeg = LEG_STYLES.find((l) => l.id === id)!;
       const legFinishId = legFinishFits(newLeg, state.legFinishId)
         ? state.legFinishId
-        : firstFittingFinish(newLeg);
+        : firstFittingFinish(newLeg, TOP_RANGES.find((r) => r.id === state.topRangeId)?.defaultLegFinishId);
       return { legStyleId: id, legFinishId, legChangeNotice: null };
     }),
 

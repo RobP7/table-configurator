@@ -71,6 +71,9 @@ export interface TopRangeOption {
   // The leg this range opens on (and returns to when the range is selected),
   // when that isn't simply the first leg that fits.
   defaultLegId?: string;
+  // Opens on this top colour / leg finish (ids from TOP_COLORS / LEG_FINISHES) instead of the first in the list.
+  defaultTopColorId?: string;
+  defaultLegFinishId?: string;
   // Shown under the Size step when this range's catalog sizes have a
   // largest-available cap but bigger bespoke orders are still possible.
   bespokeSizeNote?: string;
@@ -301,6 +304,8 @@ export const TOP_RANGES: TopRangeOption[] = [
     image: "/tops/the-haughmond.jpg",
     // The real wooden trestle is the main leg (and the one modelled in 3D).
     defaultLegId: "haughmond-trestle",
+    defaultTopColorId: "mynd-dark-roast",
+    defaultLegFinishId: "wood-leg-dark-roast",
     // Shown when the selected leg has no photos of its own (e.g. the
     // triple X-base) — with an "illustrative" note.
     photoGallery: [
