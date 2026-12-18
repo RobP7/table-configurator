@@ -617,11 +617,12 @@ const FLOW_BASES = new Map(FLOWYLINE_BASES.map((b) => [flowylineId(b), b]));
 const flowGeo = new Map<string, THREE.BufferGeometry>();
 const flowLoading = new Map<string, Promise<void>>();
 /** Load a leg's 3D asset before it is shown (only the Flowyline bases need one). */
+const meshKey = (id: string) => id.slice("flowyline-".length);
 export function preloadLeg(id: string | null): Promise<void> {
   if (!id || !FLOW_BASES.has(id) || flowGeo.has(id)) return Promise.resolve();
   let p = flowLoading.get(id);
   if (!p) {
-    p = new GLTFLoader().loadAsync(`${BASE}/flowyline/${id.slice("flowyline-".length)}.glb`).then((gltf) => {
+    p = new GLTFLoader().loadAsync(`${BASE}/flowyline/${meshKey(id)}.glb`).then((gltf) => {
       gltf.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !flowGeo.has(id)) flowGeo.set(id, m.geometry); });
     });
     flowLoading.set(id, p);
@@ -635,6 +636,9 @@ function buildFlowylineLeg(id: string, L: number, topUnder: number): THREE.Group
   // Cleo: the supplier render shows a broad ring, so the smallest size is shown no narrower than 33cm and the ring still grows with each
   // size band (33 / 44 / 55cm), with the depth taken from the render (the 76mm in the price list reads as the top plate, not the leg).
   if (id === "flowyline-cleo") { w = [33, 44, 55.1][flowylineSizeIndex(base, L)]; d = 13.7; }
+  // Round Tulipe: the Tulipe mesh with the proportions of the supplier render (width about 0.8 x the leg height, foot about 0.6 as deep as wide),
+  // fixed to the top with the same flush arm-tip flanges as the rectangular Tulipe. The price list's footprint only sets the price.
+  if (id === "flowyline-round-tulipe") { w = 0.8 * topUnder; d = 0.6 * w; }
   // Onda: the generated mesh reads slimmer than the supplier render at the listed 701 x 508mm, so it is widened 15% to match the render.
   if (id === "flowyline-onda") { w *= 1.15; d *= 1.15; }
   // Ramo: built from the spec drawings, wide along the table (V of two arms plus a centre arm set back), both ends identical.
@@ -653,7 +657,7 @@ function buildFlowylineLeg(id: string, L: number, topUnder: number): THREE.Group
     // As in the supplier renders: each arm ends in a flat black steel flange, slightly wider than the arm, sunk into the underside
     // of the top and flush with it (not a separate plate).
     const PAD = 1.2, FT = 1.0;
-    const tips = ((flowylineTips as Record<string, number[][]>)[id.slice("flowyline-".length)] ?? []);
+    const tips = ((flowylineTips as Record<string, number[][]>)[meshKey(id)] ?? []);
     tips.forEach(([x0, x1, z0, z1]) => {
       const fw = Math.max(2.5, (x1 - x0) * sx) + 2 * PAD, fd = Math.max(2.5, (z1 - z0) * sz) + 2 * PAD;
       const fl = new THREE.Mesh(new THREE.BoxGeometry(fw * M, FT * M, fd * M), flowSteel);
