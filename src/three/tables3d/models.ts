@@ -617,9 +617,37 @@ const FLOW_BASES = new Map(FLOWYLINE_BASES.map((b) => [flowylineId(b), b]));
 const flowGeo = new Map<string, THREE.BufferGeometry>();
 const flowLoading = new Map<string, Promise<void>>();
 /** Load a leg's 3D asset before it is shown (only the Flowyline bases need one). */
-const meshKey = (id: string) => id.slice("flowyline-".length);
+const meshKey = (id: string) => (id.startsWith("flowyline-") ? id.slice("flowyline-".length) : id);
+// Steel bases added from the supplier's photos (public/3d/flowyline/<id>.glb, same unit-box format). Their footprint is a share of the
+// table, taken from the photos: span along the table as a fraction of the length (or diameter), and depth across it.
+type PhotoBase = { span: number; round: boolean; depth: (w: number) => number };
+const PHOTO_BASES: Record<string, PhotoBase> = {
+  "spider-flow": { span: 0.6, round: false, depth: (w) => Math.min(75, Math.max(55, w * 0.5)) },
+  "round-flow": { span: 0.7, round: true, depth: (w) => w },
+};
+const PHOTO_BASE_IDS = Object.keys(PHOTO_BASES);
+const isMeshLeg = (id: string | null | undefined): id is string => !!id && (FLOW_BASES.has(id) || id in PHOTO_BASES);
+function buildPhotoLeg(id: string, L: number, topUnder: number): THREE.Group | null {
+  const geoM = flowGeo.get(id), pb = PHOTO_BASES[id];
+  if (!geoM || !pb) return null;
+  const w = L * pb.span, d = pb.depth(w), EMBED = 0.8, PAD = 1.2, FT = 1.0;
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(geoM, flowSteel);
+  m.scale.set(w * M, (topUnder + EMBED) * M, d * M);
+  m.castShadow = m.receiveShadow = true;
+  g.add(m);
+  // flat black flange on each arm tip, flush with the underside of the top (as on the other bases)
+  ((flowylineTips as Record<string, number[][]>)[id] ?? []).forEach(([x0, x1, z0, z1]) => {
+    const fw = Math.max(2.5, (x1 - x0) * w) + 2 * PAD, fd = Math.max(2.5, (z1 - z0) * d) + 2 * PAD;
+    const fl = new THREE.Mesh(new THREE.BoxGeometry(fw * M, FT * M, fd * M), flowSteel);
+    fl.position.set(((x0 + x1) / 2) * w * M, (topUnder + FT / 2 - 0.02) * M, ((z0 + z1) / 2) * d * M);
+    fl.castShadow = true;
+    g.add(fl);
+  });
+  return g;
+}
 export function preloadLeg(id: string | null): Promise<void> {
-  if (!id || !FLOW_BASES.has(id) || flowGeo.has(id)) return Promise.resolve();
+  if (!id || !isMeshLeg(id) || flowGeo.has(id)) return Promise.resolve();
   let p = flowLoading.get(id);
   if (!p) {
     p = new GLTFLoader().loadAsync(`${BASE}/flowyline/${meshKey(id)}.glb`).then((gltf) => {
@@ -684,6 +712,7 @@ function buildFlowylineLeg(id: string, L: number, topUnder: number): THREE.Group
 }
 function buildSharedLeg(id: string | null, L: number, topUnder: number, kit: OakSpiderKit): THREE.Group | null {
   if (id && FLOW_BASES.has(id)) return buildFlowylineLeg(id, L, topUnder);
+  if (id && id in PHOTO_BASES) return buildPhotoLeg(id, L, topUnder);
   if (id === "bold-center-double-x") return buildTripleX(topUnder);
   if (id === "haughmond-metal-u" || id === "light-u-steel") return buildUFrame(L, topUnder);
   if (id === "bold-spider-steel") return buildBoldSpider(L, topUnder);
@@ -1247,11 +1276,12 @@ export async function createMynd(env: THREE.Texture | null): Promise<TableModel>
   let legGroup: THREE.Group | null = null, legId: string | null = null;
   const rebuildLeg = () => {
     if (legGroup) { group.remove(legGroup); disposeGroup(legGroup); legGroup = null; }
-    const other = !!legId && (ROUND_LEGS.includes(legId) || FLOW_BASES.has(legId));
+    const other = !!legId && (ROUND_LEGS.includes(legId) || isMeshLeg(legId));
     pedestal.visible = cap.visible = !other;
     if (!other) return;
     const hu = TABLE_H * 100 - TOP_T * 100;
     legGroup = legId && FLOW_BASES.has(legId) ? buildFlowylineLeg(legId, diameter, hu) ?? new THREE.Group()
+      : legId && legId in PHOTO_BASES ? buildPhotoLeg(legId, diameter, hu) ?? new THREE.Group()
       : legId === "light-spider-compact-steel" ? buildCompactSpider(steelFlat, hu, false)
       : legId === "light-spider-slim-oak-compact" ? buildCompactSpider(spiderKit.mat, hu, true)
       : buildCenterPost(steelFlat, hu);
@@ -1298,7 +1328,7 @@ export async function createMynd(env: THREE.Texture | null): Promise<TableModel>
     group,
     home: { az: 0, el: 16 },
     dist: (L) => 4.1 + Math.max(0, L - 120) * 0.025, // fixed up to Ø120 so a bigger diameter looks bigger; eased out beyond so Ø160 still fits
-    setLength(L) { diameter = L; rebuildTop(); if (legId && FLOW_BASES.has(legId)) rebuildLeg(); },
+    setLength(L) { diameter = L; rebuildTop(); if (isMeshLeg(legId)) rebuildLeg(); },
     setEdge(id) { edge = id === "swiss" ? "swiss" : "straight"; rebuildTop(); },
     setLeg(id) { legId = id; rebuildLeg(); },
     setTopFinish(id) {
@@ -1526,13 +1556,14 @@ export const MODEL_FACTORIES: Record<string, (env: THREE.Texture | null) => Prom
 };
 /** Catalogue leg ids each 3D model can show (any other leg keeps the default base and shows a note). */
 const FLOWYLINE_MODEL_LEGS = [...FLOW_BASES.keys()];
+const RECT_PHOTO_LEGS = PHOTO_BASE_IDS.filter((i) => !PHOTO_BASES[i].round), ROUND_PHOTO_LEGS = PHOTO_BASE_IDS.filter((i) => PHOTO_BASES[i].round);
 const CATALOGUE_LEGS = [...FRAME_IDS, "bold-center-x", "ul-spider-long", "ul-3d-spider-long", "light-spider-round-bar-steel", "conference-adjust"];
 export const MODEL_LEGS: Record<string, string[]> = {
-  "the-mynd": ["mynd-pedestal", ...ROUND_LEGS, ...FLOWYLINE_MODEL_LEGS],
-  "the-caradoc": ["bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS, ...FLOWYLINE_MODEL_LEGS],
-  "the-lawley": ["light-spider-slim-steel", "shire-barrel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180", "light-spider-steel", "bold-center-x", ...FLOWYLINE_MODEL_LEGS],
-  "the-shire": ["shire-barrel", "light-spider-slim-steel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180", "light-spider-steel", "bold-center-x", ...FLOWYLINE_MODEL_LEGS],
-  "the-wrekin": ["bold-spider-steel", "light-spider-slim-steel", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS, ...FLOWYLINE_MODEL_LEGS],
-  "the-ragleth": ["light-spider-oak-140", "light-spider-oak-180", "bold-center-double-x", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS, ...FLOWYLINE_MODEL_LEGS],
-  "the-haughmond": ["haughmond-trestle", "haughmond-metal-u", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS, ...FLOWYLINE_MODEL_LEGS],
+  "the-mynd": ["mynd-pedestal", ...ROUND_LEGS, ...FLOWYLINE_MODEL_LEGS, ...ROUND_PHOTO_LEGS],
+  "the-caradoc": ["bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS, ...FLOWYLINE_MODEL_LEGS, ...RECT_PHOTO_LEGS],
+  "the-lawley": ["light-spider-slim-steel", "shire-barrel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180", "light-spider-steel", "bold-center-x", ...FLOWYLINE_MODEL_LEGS, ...RECT_PHOTO_LEGS],
+  "the-shire": ["shire-barrel", "light-spider-slim-steel", "bold-spider-steel", "light-spider-oak-140", "light-spider-oak-180", "light-spider-steel", "bold-center-x", ...FLOWYLINE_MODEL_LEGS, ...RECT_PHOTO_LEGS],
+  "the-wrekin": ["bold-spider-steel", "light-spider-slim-steel", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS, ...FLOWYLINE_MODEL_LEGS, ...RECT_PHOTO_LEGS],
+  "the-ragleth": ["light-spider-oak-140", "light-spider-oak-180", "bold-center-double-x", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS, ...FLOWYLINE_MODEL_LEGS, ...RECT_PHOTO_LEGS],
+  "the-haughmond": ["haughmond-trestle", "haughmond-metal-u", "bold-center-double-x", "light-spider-oak-140", "light-spider-oak-180", "bold-spider-steel", "light-spider-slim-steel", "light-u-steel", "light-spider-steel", ...CATALOGUE_LEGS, ...FLOWYLINE_MODEL_LEGS, ...RECT_PHOTO_LEGS],
 };

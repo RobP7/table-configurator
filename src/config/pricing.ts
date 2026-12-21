@@ -171,6 +171,9 @@ const LEG_PRICES: Record<string, (lengthCm: number) => number> = {
   "bold-center-post": () => 824, // Ironline Herkules Square 760
   // Flowyline bases: trade price + 60%, stepping up with the table (see flowyline.ts)
   ...FLOWYLINE_PRICES,
+  // PLACEHOLDERS - the four photo-based steel bases below have no supplier price yet (to be supplied by the shop). Replace before going live.
+  "spider-flow": () => 900,
+  "round-flow": () => 700,
 };
 
 /** Round up to the next price ending in 45 or 95. */
