@@ -488,6 +488,7 @@ const LEG_STYLES: LegStyleOption[] = [
     priceModifier: 0,
   },
   // PLACEHOLDER prices below until the real ones are supplied (keep in sync with src/config/options.ts and pricing.ts)
+  { id: "offset-spider", label: "Offset Spider", material: "steel", compatibleShapes: ["rectangular", "oval"], tableLengthRange: [100, 260], compatibleFinishes: STEEL_LEG_FINISH_IDS, priceModifier: 0 },
   { id: "spider-flow", label: "Spider Flow", material: "steel", compatibleShapes: ["rectangular", "oval"], tableLengthRange: [100, 260], compatibleFinishes: STEEL_LEG_FINISH_IDS, priceModifier: 0 },
   { id: "round-flow", label: "Round Flow", material: "steel", compatibleShapes: ["round"], compatibleSizes: ["round-100", "round-110", "round-120", "round-130", "round-140", "round-150"], compatibleFinishes: STEEL_LEG_FINISH_IDS, priceModifier: 0 },
   {
@@ -794,6 +795,7 @@ const LEG_PRICES: Record<string, (lengthCm: number) => number> = {
   "light-spider-steel": (l) => (l <= 240 ? 724 : 848), // Ironline Rex Fineline 1400 / 1800
   // Ironline Rex Long Roundline, sized to the top: up to 1800 / 2000 / 2400 / 2600 / 3000
   "light-spider-round-bar-steel": (l) => (l <= 180 ? 716 : l <= 200 ? 740 : l <= 240 ? 764 : l <= 260 ? 816 : 892),
+  "offset-spider": () => 800, // PLACEHOLDER
   "spider-flow": () => 900, // PLACEHOLDER
   "round-flow": () => 700, // PLACEHOLDER
   "bold-x-steel": () => 376, // Ironline Regular X

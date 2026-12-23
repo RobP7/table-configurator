@@ -622,11 +622,69 @@ const meshKey = (id: string) => (id.startsWith("flowyline-") ? id.slice("flowyli
 // table, taken from the photos: span along the table as a fraction of the length (or diameter), and depth across it.
 type PhotoBase = { span: number; round: boolean; depth: (w: number) => number };
 const PHOTO_BASES: Record<string, PhotoBase> = {
+  "offset-spider": { span: 0.72, round: false, depth: (w) => Math.min(90, w * 0.5) },
   "spider-flow": { span: 0.6, round: false, depth: (w) => Math.min(75, Math.max(55, w * 0.5)) },
   "round-flow": { span: 0.7, round: true, depth: (w) => w },
 };
 const PHOTO_BASE_IDS = Object.keys(PHOTO_BASES);
 const isMeshLeg = (id: string | null | undefined): id is string => !!id && (FLOW_BASES.has(id) || id in PHOTO_BASES);
+/**
+ * A square steel tube (section s x s, square to its own axis) from a point under the top down to a point on the floor, both ends cut flat
+ * (horizontal), as in the photos. Plan points are [x, z] in cm; returns the geometry and the slope of the tube above the floor.
+ */
+function slantTube(top: [number, number], foot: [number, number], H: number, s: number): { geo: THREE.BufferGeometry; slope: number } {
+  const a = new THREE.Vector3(top[0] - foot[0], H, top[1] - foot[1]).normalize();
+  const u = new THREE.Vector3(-a.z, 0, a.x).normalize();                 // horizontal, across the tube
+  const w = new THREE.Vector3().crossVectors(a, u).normalize();           // across the tube, in its vertical plane
+  const g = new THREE.BoxGeometry(1, 1, 1), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const c = new THREE.Vector3().addScaledVector(u, p.getX(i) * s).addScaledVector(w, p.getZ(i) * s);
+    const y = p.getY(i) > 0 ? H : 0, t = (y - c.y) / a.y;               // where this corner's edge meets the floor / the top
+    p.setXYZ(i, (foot[0] + c.x + a.x * t) * M, y * M, (foot[1] + c.z + a.z * t) * M);
+  }
+  g.computeVertexNormals();
+  return { geo: g, slope: Math.asin(a.y) };
+}
+type Tube = { top: [number, number]; foot: [number, number]; lip: number };   // plan points [x, z] in cm; lip = how far the top plate stands out past the cut end
+/** Square tubes, each flat on the floor and ending in a flat plate flush with the underside of the top. */
+function buildTubeBase(tubes: Tube[], topUnder: number, S: number): THREE.Group {
+  const g = new THREE.Group(), PT = 0.8, H = topUnder - PT;
+  tubes.forEach(({ top, foot, lip }) => {
+    const { geo, slope } = slantTube(top, foot, H, S);
+    const m = new THREE.Mesh(geo, flowSteel);
+    m.castShadow = m.receiveShadow = true;
+    g.add(m);
+    const ang = Math.atan2(top[1] - foot[1], top[0] - foot[0]);
+    // the flat cut across a leaning tube is longer than the tube is wide, so the plate is too
+    const pl = new THREE.Mesh(new THREE.BoxGeometry((S / Math.sin(slope) + 2 * lip) * M, (PT + 0.1) * M, (S + 2 * lip) * M), flowSteel);
+    pl.position.set(top[0] * M, (H + (PT + 0.1) / 2) * M, top[1] * M);
+    pl.rotation.y = -ang;
+    pl.castShadow = true;
+    g.add(pl);
+  });
+  return g;
+}
+/**
+ * Offset Spider for rectangular / oval tops. The layout is solved from the supplier's bare-base photo (a camera and the four tubes fitted to the
+ * cut ends in the picture, see flowyline-dev/offsetfit): 80mm square tube; two long tubes lying almost in line with the table, crossing in an X,
+ * one just in front and one just behind; two steep tubes crossing front to back between them; a short level tube joining the steep pair.
+ * Measured for a 72cm underside and a 240cm top; the length follows the table, the depth and tube size stay.
+ */
+function buildOffsetSpider(L: number, topUnder: number): THREE.Group {
+  const k = Math.min(1.1, Math.max(0.65, L / 240)), S = 8;
+  const tube = (tx: number, tz: number, fx: number, fz: number, lip: number): Tube => ({ top: [tx * k, tz], foot: [fx * k, fz], lip });
+  const g = buildTubeBase([
+    tube(-76, 4.7, 71.5, 11.5, 0.4),     // long tube in front: top at the left end, foot out at the right
+    tube(76, -4.7, -71.5, -11.5, 0.4),   // long tube behind: the same, turned half way round
+    tube(-0.5, -30.2, -25.3, 27.2, 1.6), // steep tube: top behind the middle, foot out the front
+    tube(0.5, 30.2, 25.3, -27.2, 1.6),   // steep tube: top in front of the middle, foot out the back
+  ], topUnder, S);
+  const link = new THREE.Mesh(new THREE.BoxGeometry(27 * k * M, S * M, S * M), flowSteel);
+  link.position.set(0, topUnder * 0.47 * M, 0);
+  link.castShadow = link.receiveShadow = true;
+  g.add(link);
+  return g;
+}
 // ---- Keeping a base in proportion to its top ----
 // The model says what top the base is about to sit under (an outline: signed distance in cm from a point under the top to its edge, positive inside).
 // Single bases are then held to a share of the top, and shrunk further if an arm tip would reach the edge.
@@ -668,6 +726,7 @@ function fitToTop(w: number, d: number, L: number, tips: number[][]): number {
   return lo;
 }
 function buildPhotoLeg(id: string, L: number, topUnder: number): THREE.Group | null {
+  if (id === "offset-spider") return buildOffsetSpider(L, topUnder);
   const geoM = flowGeo.get(id), pb = PHOTO_BASES[id];
   if (!geoM || !pb) return null;
   const tips = (flowylineTips as Record<string, number[][]>)[id] ?? [];
@@ -690,7 +749,7 @@ function buildPhotoLeg(id: string, L: number, topUnder: number): THREE.Group | n
   return g;
 }
 export function preloadLeg(id: string | null): Promise<void> {
-  if (!id || !isMeshLeg(id) || flowGeo.has(id)) return Promise.resolve();
+  if (!id || !isMeshLeg(id) || id === "offset-spider" || flowGeo.has(id)) return Promise.resolve();
   let p = flowLoading.get(id);
   if (!p) {
     p = new GLTFLoader().loadAsync(`${BASE}/flowyline/${meshKey(id)}.glb`).then((gltf) => {

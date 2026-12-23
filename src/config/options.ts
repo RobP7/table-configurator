@@ -826,6 +826,18 @@ const ALL_LEG_STYLES: LegStyleOption[] = [
   },
   // Steel bases added from the supplier's photos. Prices are placeholders until the real ones are supplied (see pricing.ts).
   {
+    id: "offset-spider",
+    label: "Offset Spider",
+    description: "Steel crossed-bar base for rectangular and oval tops, up to 260cm",
+    material: "steel",
+    renderStyle: "trestle",
+    compatibleShapes: ["rectangular", "oval"],
+    tableLengthRange: [100, 260],
+    compatibleFinishes: STEEL_LEG_FINISH_IDS,
+    priceModifier: 0,
+    image: "/legs/offset-spider.png",
+  },
+  {
     id: "spider-flow",
     label: "Spider Flow",
     description: "Steel curved-arm base for rectangular and oval tops, up to 260cm",
