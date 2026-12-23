@@ -582,13 +582,15 @@ function buildConferenceFrame(L: number, topUnder: number): THREE.Group {
 // ---- Round-table legs (central bases, for the Mynd) ----
 const ROUND_LEGS = ["light-spider-compact-steel", "light-spider-slim-oak-compact", "bold-center-post"];
 /** Compact 90x90 spider: four bars crossing through the centre under two crossing top rails. */
-function buildCompactSpider(mat: THREE.Material, topUnder: number, oak: boolean): THREE.Group {
+function buildCompactSpider(mat: THREE.Material, topUnder: number, oak: boolean, half = 45): THREE.Group {
   const g = new THREE.Group();
-  const bar = oak ? { wide: 12, thin: 6 } : { wide: 15, thin: 5 }, rail = oak ? { w: 6, t: 1.5 } : { w: 10, t: 0.8 };
+  // on a small top the frame is drawn narrower than 90cm; the timber thins a little with it so it doesn't look stubby
+  const k = Math.sqrt(half / 45);
+  const bar = oak ? { wide: 12 * k, thin: 6 * k } : { wide: 15 * k, thin: 5 * k }, rail = oak ? { w: 6 * k, t: 1.5 } : { w: 10 * k, t: 0.8 };
   const hu = topUnder - rail.t;
-  // the frame is 90cm over the feet: pull the bars in until the outer edge of each foot is 45cm from the centre
-  let R = 45;
-  while (R > 15 && R + (bar.wide / 2) * (Math.hypot(2 * R, hu) / hu) > 45) R -= 0.25;
+  // the frame is 2 x half over the feet: pull the bars in until the outer edge of each foot is that far from the centre
+  let R = half;
+  while (R > 15 && R + (bar.wide / 2) * (Math.hypot(2 * R, hu) / hu) > half) R -= 0.25;
   ([[R, 0], [-R, 0], [0, R], [0, -R]] as Pt[]).forEach(([fx, fz]) => {
     const m = new THREE.Mesh(boxBar([-fx, hu, -fz + (fz === 0 ? 0 : 0)], [fx, 0, fz], bar.wide, bar.thin, 0, hu, true), mat);
     m.castShadow = true; m.receiveShadow = true; g.add(m);
@@ -1392,7 +1394,7 @@ export async function createMynd(env: THREE.Texture | null): Promise<TableModel>
     legGroup = legId && FLOW_BASES.has(legId) ? buildFlowylineLeg(legId, diameter, hu) ?? new THREE.Group()
       : legId && legId in PHOTO_BASES ? buildPhotoLeg(legId, diameter, hu) ?? new THREE.Group()
       : legId === "light-spider-compact-steel" ? buildCompactSpider(steelFlat, hu, false)
-      : legId === "light-spider-slim-oak-compact" ? buildCompactSpider(spiderKit.mat, hu, true)
+      : legId === "light-spider-slim-oak-compact" ? buildCompactSpider(spiderKit.mat, hu, true, Math.min(45, 0.3 * diameter))
       : buildCenterPost(steelFlat, hu);
     group.add(legGroup);
   };
