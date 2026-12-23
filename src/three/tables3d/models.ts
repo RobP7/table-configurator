@@ -627,17 +627,60 @@ const PHOTO_BASES: Record<string, PhotoBase> = {
 };
 const PHOTO_BASE_IDS = Object.keys(PHOTO_BASES);
 const isMeshLeg = (id: string | null | undefined): id is string => !!id && (FLOW_BASES.has(id) || id in PHOTO_BASES);
+// ---- Keeping a base in proportion to its top ----
+// The model says what top the base is about to sit under (an outline: signed distance in cm from a point under the top to its edge, positive inside).
+// Single bases are then held to a share of the top, and shrunk further if an arm tip would reach the edge.
+type TopOutline = { dist: (x: number, z: number) => number; width: number; round: boolean };
+let legTop: TopOutline | null = null;
+export const setLegTop = (t: TopOutline | null) => { legTop = t; };
+export const rectOutline = (L: number, W: number): TopOutline => ({ dist: (x, z) => Math.min(L / 2 - Math.abs(x), W / 2 - Math.abs(z)), width: W, round: false });
+export const ellipseOutline = (L: number, W: number): TopOutline => ({
+  dist: (x, z) => (1 - Math.hypot(x / (L / 2), z / (W / 2))) * Math.min(L, W) / 2, width: W, round: false });
+export const circleOutline = (D: number): TopOutline => ({ dist: (x, z) => D / 2 - Math.hypot(x, z), width: D, round: true });
+export const polyOutline = (pts: [number, number][], W: number): TopOutline => ({
+  dist: (x, z) => {
+    let inside = false, best = Infinity;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const [xi, zi] = pts[i], [xj, zj] = pts[j];
+      if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+      const dx = xj - xi, dz = zj - zi, t = Math.max(0, Math.min(1, ((x - xi) * dx + (z - zi) * dz) / (dx * dx + dz * dz || 1)));
+      best = Math.min(best, Math.hypot(x - (xi + t * dx), z - (zi + t * dz)));
+    }
+    return inside ? best : -best;
+  }, width: W, round: false });
+/**
+ * Scale (<= 1) to apply to a single base of footprint w x d (cm, along x the table / across z) so it stays in proportion to the top
+ * and its arm-tip flanges stay inside the edge. `tips` are the unit-box tip boxes [x0, x1, z0, z1].
+ */
+function fitToTop(w: number, d: number, L: number, tips: number[][]): number {
+  if (!legTop) return 1;
+  const { dist, width, round } = legTop;
+  let s = round ? Math.min(1, (0.5 * L) / Math.max(w, d)) : Math.min(1, (0.45 * L) / w, (0.5 * width) / d);
+  const PAD = 1.2, MARGIN = 4;
+  const ok = (k: number) => tips.every(([x0, x1, z0, z1]) => {
+    const cx = ((x0 + x1) / 2) * w * k, cz = ((z0 + z1) / 2) * d * k;
+    const hx = Math.max(2.5, (x1 - x0) * w * k) / 2 + PAD, hz = Math.max(2.5, (z1 - z0) * d * k) / 2 + PAD;
+    return [[-1, -1], [-1, 1], [1, -1], [1, 1]].every(([a, b]) => dist(cx + a * hx, cz + b * hz) >= MARGIN);
+  });
+  if (ok(s)) return s;
+  let lo = 0.3, hi = s;
+  for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; if (ok(mid)) lo = mid; else hi = mid; }
+  return lo;
+}
 function buildPhotoLeg(id: string, L: number, topUnder: number): THREE.Group | null {
   const geoM = flowGeo.get(id), pb = PHOTO_BASES[id];
   if (!geoM || !pb) return null;
-  const w = L * pb.span, d = pb.depth(w), EMBED = 0.8, PAD = 1.2, FT = 1.0;
+  const tips = (flowylineTips as Record<string, number[][]>)[id] ?? [];
+  let w = L * pb.span, d = pb.depth(w);
+  const fit = fitToTop(w, d, L, tips); w *= fit; d *= fit;
+  const EMBED = 0.8, PAD = 1.2, FT = 1.0;
   const g = new THREE.Group();
   const m = new THREE.Mesh(geoM, flowSteel);
   m.scale.set(w * M, (topUnder + EMBED) * M, d * M);
   m.castShadow = m.receiveShadow = true;
   g.add(m);
   // flat black flange on each arm tip, flush with the underside of the top (as on the other bases)
-  ((flowylineTips as Record<string, number[][]>)[id] ?? []).forEach(([x0, x1, z0, z1]) => {
+  tips.forEach(([x0, x1, z0, z1]) => {
     const fw = Math.max(2.5, (x1 - x0) * w) + 2 * PAD, fd = Math.max(2.5, (z1 - z0) * d) + 2 * PAD;
     const fl = new THREE.Mesh(new THREE.BoxGeometry(fw * M, FT * M, fd * M), flowSteel);
     fl.position.set(((x0 + x1) / 2) * w * M, (topUnder + FT / 2 - 0.02) * M, ((z0 + z1) / 2) * d * M);
@@ -673,6 +716,7 @@ function buildFlowylineLeg(id: string, L: number, topUnder: number): THREE.Group
   // Its drawn top span is 547mm (size A) / 684mm (size B) against the 457 / 572mm foot, and the three arm tops stand 297mm deep overall.
   const ramo = id === "flowyline-ramo";
   if (ramo) { const k = w / 45.7; w = 54.8 * k; d = 29.7 * k; }
+  if (!base.pair && !ramo) { const k = fitToTop(w, d, L, (flowylineTips as Record<string, number[][]>)[meshKey(id)] ?? []); w *= k; d *= k; }
   const EMBED = 0.8; // the top of the base sits a little inside the table top so no gap shows
   const sx = base.pair && !ramo ? d : w, sz = base.pair && !ramo ? w : d;       // real footprint along / across the table (cm)
   const frame = (x: number, flip: boolean) => {
@@ -798,6 +842,7 @@ export async function createCaradoc(): Promise<TableModel> {
   let top: THREE.Group | null = null, leg: THREE.Group | null = null, legId: string | null = "bold-center-double-x", curL = 260;
   const rebuildLeg = () => {
     if (leg) { group.remove(leg); disposeGroup(leg); }
+    setLegTop(rectOutline(curL, D.width));
     leg = buildSharedLeg(legId, curL, D.height - D.topT, spider) ?? buildTripleX(D.height - D.topT); group.add(leg);
   };
   rebuildLeg();
@@ -878,6 +923,7 @@ export async function createLawley(): Promise<TableModel> {
     home: { az: -30, el: 13 },
     setLength(L) {
       if (leg) { group.remove(leg); disposeGroup(leg); }
+      setLegTop(polyOutline(lawleyOutline.u.map((u, i): [number, number] => [u * L, lawleyOutline.v[i] * D.width]), D.width));
       leg = (legId === "shire-barrel" ? buildBarrelLeg(D.height - D.topT, barrelMat) : buildSharedLeg(legId, L, D.height - D.topT, spider)) ?? buildSlimSpider(L, D.height - D.topT); group.add(leg);
       if (top) { group.remove(top); disposeGroup(top); }
       top = buildTop(L, D.width); group.add(top);
@@ -1018,6 +1064,7 @@ export async function createShire(): Promise<TableModel> {
     setLength(L) {
       if (leg) { group.remove(leg); disposeGroup(leg); }
       const hu = D.height - D.topT;
+      setLegTop(ellipseOutline(L, L > 240 ? 120 : L >= 200 ? 110 : 100));
       leg = (legId === "shire-barrel" ? buildBarrelLeg(hu, barrelMat) : buildSharedLeg(legId, L, hu, spider)) ?? buildBarrelLeg(hu, barrelMat);
       group.add(leg);
       if (top) { group.remove(top); disposeGroup(top); }
@@ -1103,6 +1150,7 @@ export async function createWrekin(): Promise<TableModel> {
     setLength(L) {
       if (leg) { group.remove(leg); disposeGroup(leg); }
       if (top) { group.remove(top); disposeGroup(top); }
+      setLegTop(rectOutline(L, D.width));
       leg = buildSharedLeg(legId, L, D.height - D.topT, spider) ?? buildBoldSpider(L, D.height - D.topT); group.add(leg);
       top = buildTop(L, D.width); group.add(top);
     },
@@ -1196,6 +1244,7 @@ export async function createRagleth(): Promise<TableModel> {
   let curL = 200, legId: string | null = null;
   const rebuildLeg = () => {
     if (leg) { group.remove(leg); disposeGroup(leg); }
+    setLegTop(rectOutline(curL, D.width));
     leg = buildSharedLeg(legId, curL, D.height - D.topT, spider) ?? buildOakSpider(spider.mat, D.height - D.topT, oakSpiderReach(legId, curL, D.height - D.topT));
     group.add(leg);
   };
@@ -1280,6 +1329,7 @@ export async function createMynd(env: THREE.Texture | null): Promise<TableModel>
     pedestal.visible = cap.visible = !other;
     if (!other) return;
     const hu = TABLE_H * 100 - TOP_T * 100;
+    setLegTop(circleOutline(diameter));
     legGroup = legId && FLOW_BASES.has(legId) ? buildFlowylineLeg(legId, diameter, hu) ?? new THREE.Group()
       : legId && legId in PHOTO_BASES ? buildPhotoLeg(legId, diameter, hu) ?? new THREE.Group()
       : legId === "light-spider-compact-steel" ? buildCompactSpider(steelFlat, hu, false)
@@ -1512,6 +1562,7 @@ export async function createHaughmond(): Promise<TableModel> {
       if (top) { group.remove(top); top.geometry.dispose(); }
       if (legs) { group.remove(legs); disposeGroup(legs); }
       top = buildTop(L); group.add(top);
+      setLegTop(rectOutline(L, D.width));
       legs = buildSharedLeg(legId, L, D.height - D.topT, spider) ?? buildLegs(L); group.add(legs);
     },
     setLeg(id) { legId = id; },
